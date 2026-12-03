@@ -1,0 +1,442 @@
+/* makTunes: a retro media player. Retro is the default skin; Modern and Future restyle it below. */
+.app.maktunes {
+  height: 100%;
+  min-height: 360px;
+  padding: 0;
+  container-type: inline-size;
+  font-size: 12px;
+}
+.app.maktunes p {
+  margin: 0;
+}
+.mt-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  height: 100%;
+  padding: 8px;
+  background: linear-gradient(#dfe6f3, #b9c6dd);
+}
+.mt-body > * {
+  min-width: 0;
+}
+.mt-top {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  color: #fff;
+  background: linear-gradient(#2a5bb8, #173f8f);
+  border-radius: 6px;
+}
+.mt-now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mt-viz-pick {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.mt-small,
+.mt-viz-pick select {
+  height: 24px;
+  font: inherit;
+  color: #102a5c;
+  background: #eef3fb;
+  border: 1px solid #0b2a6b;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.mt-small {
+  width: 24px;
+  padding: 0;
+  font-size: 10px;
+}
+.mt-viz-pick select {
+  padding: 0 4px;
+}
+.mt-screen {
+  position: relative;
+  min-height: 180px;
+  overflow: hidden;
+  background: #000;
+  border: 2px solid #5c6f94;
+  border-radius: 6px;
+}
+.mt-screen canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.app.maktunes .mt-idle {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+  pointer-events: none;
+}
+.app.maktunes .mt-overlay {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  left: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+}
+.mt-playlist {
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+  color: #102a5c;
+  background: #fff;
+  border: 1px solid #7f9db9;
+  border-radius: 4px;
+}
+.mt-playlist li + li {
+  margin-top: 2px;
+}
+.mt-playlist button {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: 100%;
+  padding: 6px 8px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+.mt-playlist button:hover:not([aria-current]) {
+  background: #dfe9fb;
+}
+.mt-playlist button[aria-current] {
+  color: #fff;
+  background: #316ac5;
+}
+.mt-n {
+  width: 1.4em;
+}
+.mt-t {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mt-d {
+  font-variant-numeric: tabular-nums;
+}
+.mt-bar {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  color: #12306e;
+  background: linear-gradient(#f4f7fc, #c3cfe4 55%, #a9b9d6);
+  border: 1px solid #7487ad;
+  border-radius: 22px;
+}
+.mt-ctrls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mt-ctrl {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: #12306e;
+  background: radial-gradient(circle at 35% 30%, #fff, #c9d6ee 45%, #8ea4cf);
+  border: 1px solid #3c5488;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+}
+.mt-ctrl svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+}
+.mt-ctrl.mt-play {
+  width: 44px;
+  height: 44px;
+  color: #fff;
+  background: radial-gradient(circle at 35% 28%, #9fd0ff, #2a7de1 45%, #0b3c9e);
+  border-color: #0b2a6b;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45), inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+}
+.mt-ctrl.mt-play svg {
+  width: 20px;
+  height: 20px;
+}
+.mt-ctrl[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: -5px;
+}
+.mt-seek {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.mt-seek input {
+  flex: 1;
+  min-width: 60px;
+}
+.mt-vol {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mt-vol svg {
+  width: 16px;
+  height: 16px;
+}
+.mt-mute {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.mt-mute:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+.mt-small svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  margin: auto;
+}
+/* Full-screen visualization */
+.mt-screen:fullscreen {
+  border: 0;
+  border-radius: 0;
+}
+.app.maktunes .mt-fs-hint {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 6px 14px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 999px;
+  pointer-events: none;
+  animation: mt-hint-fade 4s forwards;
+}
+@keyframes mt-hint-fade {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.mt-screen:fullscreen .mt-overlay {
+  font-size: 14px;
+}
+.mt-vol input {
+  width: 80px;
+}
+.app.maktunes input[type='range'] {
+  accent-color: #2a7de1;
+}
+.app.maktunes button:focus-visible,
+.app.maktunes select:focus-visible,
+.app.maktunes input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Narrow windows and phones: one column, playlist under the screen. */
+@container (max-width: 560px) {
+  .mt-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(170px, 1fr) auto auto;
+  }
+  .mt-top {
+    flex-wrap: wrap;
+  }
+  .mt-now {
+    flex-basis: 100%;
+  }
+  .mt-playlist {
+    max-height: 190px;
+  }
+  .mt-bar {
+    grid-template-columns: auto minmax(0, 1fr);
+    border-radius: 14px;
+  }
+  .mt-seek {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+  .mt-vol {
+    justify-self: end;
+  }
+  .mt-ctrl {
+    width: 40px;
+    height: 40px;
+  }
+  .mt-ctrl.mt-play {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* Modern: clean glass with a violet accent. */
+[data-theme='modern'] .mt-body {
+  background: transparent;
+}
+[data-theme='modern'] .mt-top {
+  color: #374151;
+  background: none;
+}
+[data-theme='modern'] .mt-small,
+[data-theme='modern'] .mt-viz-pick select {
+  color: #374151;
+  background: #f3f4f6;
+  border-color: #e5e7eb;
+  border-radius: 8px;
+}
+[data-theme='modern'] .mt-screen {
+  background: #0f0b24;
+  border: 0;
+  border-radius: 12px;
+}
+[data-theme='modern'] .mt-playlist {
+  color: #374151;
+  background: #f8f8fb;
+  border: 0;
+  border-radius: 12px;
+}
+[data-theme='modern'] .mt-playlist button {
+  border-radius: 8px;
+}
+[data-theme='modern'] .mt-playlist button:hover:not([aria-current]) {
+  background: #eef0f5;
+}
+[data-theme='modern'] .mt-playlist button[aria-current] {
+  font-weight: 600;
+  color: #5b21b6;
+  background: #ede9fe;
+}
+[data-theme='modern'] .mt-bar {
+  color: #374151;
+  background: #f3f4f6;
+  border: 0;
+  border-radius: 14px;
+}
+[data-theme='modern'] .mt-ctrl {
+  color: #374151;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+[data-theme='modern'] .mt-ctrl:hover {
+  background: #e5e7eb;
+}
+[data-theme='modern'] .mt-ctrl.mt-play {
+  color: #fff;
+  background: linear-gradient(135deg, #7c3aed, #4f46e5);
+  box-shadow: 0 6px 16px rgba(124, 58, 237, 0.45);
+}
+[data-theme='modern'] .app.maktunes input[type='range'] {
+  accent-color: #7c3aed;
+}
+
+/* Future: dark glass with neon edges. */
+[data-theme='future'] .app.maktunes {
+  font-family: var(--font-mono);
+}
+[data-theme='future'] .mt-body {
+  color: #cfefff;
+  background: transparent;
+}
+[data-theme='future'] .mt-top {
+  color: #6fe3ff;
+  background: none;
+}
+[data-theme='future'] .mt-small,
+[data-theme='future'] .mt-viz-pick select {
+  font-family: inherit;
+  color: #6fe3ff;
+  background: transparent;
+  border-color: #6fe3ff;
+}
+[data-theme='future'] .mt-viz-pick select option {
+  background: #07101f;
+}
+[data-theme='future'] .mt-screen {
+  border: 1px solid rgba(111, 227, 255, 0.6);
+  border-radius: 4px;
+  box-shadow: 0 0 14px rgba(111, 227, 255, 0.25);
+}
+[data-theme='future'] .mt-playlist {
+  color: #cfefff;
+  background: transparent;
+  border-color: rgba(111, 227, 255, 0.35);
+}
+[data-theme='future'] .mt-playlist button:hover:not([aria-current]) {
+  background: rgba(111, 227, 255, 0.08);
+}
+[data-theme='future'] .mt-playlist button[aria-current] {
+  color: #ff4fd8;
+  text-shadow: 0 0 6px rgba(255, 79, 216, 0.6);
+  background: rgba(255, 79, 216, 0.1);
+}
+[data-theme='future'] .mt-bar {
+  color: #cfefff;
+  background: transparent;
+  border-color: rgba(111, 227, 255, 0.35);
+  border-radius: 4px;
+}
+[data-theme='future'] .mt-ctrl {
+  color: #6fe3ff;
+  background: transparent;
+  border-color: #6fe3ff;
+  border-radius: 4px;
+  box-shadow: none;
+}
+[data-theme='future'] .mt-ctrl.mt-play {
+  color: #ff4fd8;
+  border-color: #ff4fd8;
+  box-shadow: 0 0 12px rgba(255, 79, 216, 0.5);
+}
+[data-theme='future'] .app.maktunes input[type='range'] {
+  accent-color: #ff4fd8;
+}

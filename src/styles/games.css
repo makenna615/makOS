@@ -539,6 +539,28 @@
   box-shadow: 0 14px 40px rgba(40, 60, 140, 0.2);
   font-weight: 600;
 }
+/* makTunes playing: its visualization is the screensaver. */
+.screensaver.is-music {
+  background: #000;
+}
+.screensaver-music {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.screensaver-now {
+  position: absolute;
+  top: 18px;
+  left: 0;
+  right: 0;
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+  text-shadow: 0 1px 3px #000;
+}
 .screensaver-hint {
   position: absolute;
   left: 0;

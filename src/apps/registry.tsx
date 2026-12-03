@@ -23,6 +23,7 @@ const ON_DEMAND = {
   stackdle: onDemand<AppProps>(() => import('./Stackdle').then((m) => ({ default: m.Stackdle }))),
   terminal: onDemand<AppProps>(() => import('./Terminal').then((m) => ({ default: m.Terminal }))),
   solitaire: onDemand<AppProps>(() => import('./Solitaire').then((m) => ({ default: m.Solitaire }))),
+  maktunes: onDemand<AppProps>(() => import('./MakTunes').then((m) => ({ default: m.MakTunes }))),
   'fourth-down': onDemand<AppProps>(() =>
     loadProjectWindow().then((m) => ({ default: () => <m.ProjectWindow projectId="fourth-down" /> })),
   ),
@@ -41,6 +42,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppProps>> = {
   stackdle: ON_DEMAND.stackdle.Component,
   terminal: ON_DEMAND.terminal.Component,
   solitaire: ON_DEMAND.solitaire.Component,
+  maktunes: ON_DEMAND.maktunes.Component,
   'fourth-down': ON_DEMAND['fourth-down'].Component,
   perfumes: ON_DEMAND.perfumes.Component,
 };

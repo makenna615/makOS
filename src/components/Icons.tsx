@@ -199,6 +199,19 @@ const PATHS: Record<Exclude<IconProps['name'], 'logo'>, ReactNode> = {
       <path d="M29 29l12 12" stroke="currentColor" strokeWidth="5.5" strokeLinecap="round" />
     </>
   ),
+  music: (
+    <>
+      <circle cx="21" cy="22" r="17" fill="#d6dce8" stroke="#5a6478" strokeWidth="1.6" />
+      <path d="M8 16a14.5 14.5 0 0 1 9-8" fill="none" stroke="#8fd3ff" strokeWidth="3" strokeLinecap="round" />
+      <path d="M33 30a14.5 14.5 0 0 1-8 7" fill="none" stroke="#ffb3e6" strokeWidth="3" strokeLinecap="round" />
+      <path d="M34 15a14.5 14.5 0 0 1 1.5 5" fill="none" stroke="#fff3a8" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="21" cy="22" r="6" fill="#eef1f7" stroke="#5a6478" strokeWidth="1.4" />
+      <circle cx="21" cy="22" r="2" fill="#5a6478" />
+      <path d="M32 18v17" stroke="#1450b8" strokeWidth="3" strokeLinecap="round" />
+      <path d="M32 18l9-3v6l-9 3" fill="#1450b8" />
+      <ellipse cx="28.5" cy="36" rx="5" ry="3.8" transform="rotate(-20 28.5 36)" fill="#1450b8" />
+    </>
+  ),
   cards: (
     <>
       <rect x="5" y="9" width="22" height="31" rx="3" transform="rotate(-12 16 24)" fill="#fff" stroke="#4a5470" strokeWidth="1.6" />

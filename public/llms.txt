@@ -25,5 +25,7 @@ Source: https://github.com/makenna615/makOS
 - Apps: About Me, Resume, Projects (Fourth Down, Memories into Perfumes), Contact, a Terminal that answers
   questions about Makenna from her resume data, and a Games folder with Solitaire (Klondike), Bug Sweeper (a developer-themed
   mine-sweeping puzzle) and Stackdle (a daily 5-letter tech-word game with clues from her resume).
+- makTunes: a retro media player with eight original songs synthesized live in the browser (Web Audio API, no audio
+  files) and seven classic-style visualizations.
 - Search with Ctrl+K, movable desktop icons, keyboard access throughout, and a phone layout.
-- Parts most visitors don't open (games, terminal, project windows) load on demand to keep the first load small.
+- Parts most visitors don't open (games, terminal, makTunes, project windows) load on demand to keep the first load small.

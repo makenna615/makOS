@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import { APPS, LINKS } from '../data/apps';
+import { getNowPlaying, subscribeNowPlaying } from '../music/nowPlaying';
 import { taskbarButtonId } from '../store/actions';
 import { getFocusedId, useWindowStore } from '../store/windows';
 import { Clock } from './Clock';
@@ -19,6 +20,7 @@ export function Taskbar({ onRestart, onSearch }: TaskbarProps) {
   const windows = useWindowStore((s) => s.windows);
   const focusedId = useWindowStore(getFocusedId);
   const toggleFromTaskbar = useWindowStore((s) => s.toggleFromTaskbar);
+  const musicPlaying = useSyncExternalStore(subscribeNowPlaying, () => getNowPlaying() !== null, () => false);
 
   const closeMenu = useCallback((returnFocus: boolean) => {
     setMenuOpen(false);
@@ -54,6 +56,7 @@ export function Taskbar({ onRestart, onSearch }: TaskbarProps) {
           const win = windows[id];
           const app = APPS[id];
           const active = focusedId === id;
+          const playing = id === 'maktunes' && musicPlaying;
           return (
             <li key={id}>
               <button
@@ -61,11 +64,18 @@ export function Taskbar({ onRestart, onSearch }: TaskbarProps) {
                 id={taskbarButtonId(id)}
                 className={`taskbar-window${active ? ' is-active' : ''}${win?.minimized ? ' is-minimized' : ''}`}
                 aria-pressed={active}
-                aria-label={`${app.label}${win?.minimized ? ' (minimized)' : ''}`}
+                aria-label={`${app.label}${playing ? ', playing' : ''}${win?.minimized ? ' (minimized)' : ''}`}
                 onClick={() => toggleFromTaskbar(id)}
               >
                 <Icon name={app.icon} size={16} />
                 <span className="taskbar-window-label">{app.label}</span>
+                {playing && (
+                  <span className="taskbar-eq" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                )}
               </button>
             </li>
           );

@@ -284,6 +284,33 @@ test.describe('solitaire', () => {
   });
 });
 
+test.describe('makTunes', () => {
+  test('plays music, keeps playing while minimized, and is accessible', async ({ page, isMobile }) => {
+    if (isMobile) await page.getByRole('button', { name: 'makTunes', exact: true }).click();
+    else await page.getByRole('list', { name: 'Desktop' }).getByRole('button', { name: 'makTunes', exact: true }).dblclick();
+    const position = page.getByRole('slider', { name: 'Position' });
+    await page.getByRole('button', { name: 'Play' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(0);
+    await page.getByRole('combobox', { name: 'Visualization' }).selectOption('spikes');
+    await page.getByRole('button', { name: 'Mute', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    if (!isMobile) {
+      const before = Number(await position.inputValue());
+      await page.getByRole('button', { name: 'Minimize makTunes' }).click();
+      await page.waitForTimeout(2500);
+      await page.getByRole('list', { name: 'Open windows' }).getByRole('button', { name: /makTunes/ }).click();
+      expect(Number(await position.inputValue())).toBeGreaterThan(before);
+      // Closing stops the music; reopening starts fresh.
+      await page.getByRole('button', { name: 'Close makTunes' }).click();
+      await page.getByRole('list', { name: 'Desktop' }).getByRole('button', { name: 'makTunes', exact: true }).dblclick();
+      await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+      await expect(position).toHaveValue('0');
+    }
+  });
+});
+
 test.describe('mobile', () => {
   test.skip(({ isMobile }) => !isMobile, 'mobile-only');
 

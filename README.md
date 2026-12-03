@@ -36,6 +36,7 @@ Each theme has its own transition (a CRT squeeze, a white fade, a scanline flash
 - **Desktop you can rearrange.** Drag icons to new spots (remembered for next time), drag on empty space to select several, Ctrl-click to add one, and Ctrl+Arrow moves an icon from the keyboard.
 - **Tray tips.** One short tip per visit pops up from the tray, like a desktop OS notification balloon, rotating through things worth trying.
 - **Games folder.** **Solitaire**: Klondike in the spirit of the classic desktop version, with Draw One or Draw Three, Standard or Vegas scoring, a timer, undo, drag and drop or click-to-move, full keyboard play, the bouncing-cards win celebration, and the classic hidden instant-win trick. Plus two original games: **Bug Sweeper**, a developer-themed mine-sweeping puzzle (find the bugs hidden in a codebase, set breakpoints, `git push` when you win), and **Stackdle**, a daily 5-letter tech-word game where each wrong guess unlocks a clue, some of them taken from my resume. Both work with a keyboard, a mouse or touch, and save progress in the browser.
+- **makTunes.** A retro media player with eight original songs (ambient piano, lo-fi, power-pop, an 8-bit tune and more) that are composed in code and synthesized live with the Web Audio API, so there are no audio files and nothing copyrighted. Seven classic-style visualizations (Bars, Ambience, Glow Wave, Star Rings, Spikes, Tunnel and a morphing kaleidoscope called Alchemy), a skin per theme, shuffle, seeking, mute, a full-screen mode, and keyboard shortcuts. It shows up in the browser's and phone's media controls (media keys work too), and if music is playing when the screensaver starts, the visualization becomes the screensaver. Every track was loudness-matched by measurement. It keeps playing while minimized and stops when closed.
 - **Terminal app.** A small shell that answers from my resume data (`whoami`, `skills`, `experience`, `projects`, `contact`, `neofetch`), opens apps and switches themes (`open stackdle`, `theme future`), with history, Tab completion and tap-friendly quick commands on phones. Styled to match each theme. There are a few hidden commands too.
 - **Screensaver.** After two idle minutes on desktop, the current theme's wallpaper fills the screen with a bouncing makOS badge. Any input wakes it without clicking through, and it's skipped with reduced motion.
 - **A hidden easter egg.** I'll leave that one for you to find.
@@ -50,7 +51,7 @@ Each theme has its own transition (a CRT squeeze, a white fade, a scanline flash
 - **Fast first paint.** The wallpaper is preloaded so it downloads during the boot screen, phones on high-density screens get the full-size image, and project screenshots load lazily as small thumbnails.
 - **Animated wallpapers that stay light.** Retro and Modern are WebGL fragment shaders and Future is a 2D canvas, with no libraries or video files. The Retro shader analyses the wallpaper photo once (where the land meets the sky, and the clear-sky color of each row) so it can lift the real clouds off the sky and move them. Animation pauses in background tabs, the blurred Retro scene renders at reduced resolution and 30fps, and visitors with `prefers-reduced-motion` get a still frame. Without WebGL, each theme falls back to a still CSS background.
 - **Themes are CSS, not components.** The chosen theme sets `data-theme` on `<html>`, and everything else is styles scoped to it, so the window manager and apps are the same code in every theme. The saved choice is validated before use.
-- **Small first load.** About, Resume, Projects and Contact are in the main download; the games, terminal, project windows, the easter egg and each theme's wallpaper are separate files fetched on demand (and quietly preloaded once the page is idle, so they still open instantly). If a file can't load, for example after a deploy while the tab was open, the window offers a reload instead of breaking the page.
+- **Small first load.** About, Resume, Projects and Contact are in the main download; the games, terminal, project windows, the easter egg, makTunes and each theme's wallpaper are separate files fetched on demand (and quietly preloaded once the page is idle, so they still open instantly). If a file can't load, for example after a deploy while the tab was open, the window offers a reload instead of breaking the page.
 - **Privacy-friendly analytics.** Visit counts come from Vercel Web Analytics: no cookies, no personal data, served from this site's own domain so the Content Security Policy is unchanged. It only runs on the live site and is skipped when the browser sends Do Not Track or Global Privacy Control.
 - **Locked-down hosting.** `vercel.json` sets a strict Content Security Policy (scripts and styles only from this site, network calls only to the weather API, no framing) plus other security headers, and long-term caching for fingerprinted assets.
 
@@ -88,13 +89,14 @@ Each theme has its own transition (a CRT squeeze, a white fade, a scanline flash
 ```text
 src/
   apps/         window contents (About, Resume, Contact, Projects, ProjectWindow, Games, BugSweeper, Stackdle,
-                Terminal and its commands)
+                Terminal and its commands, MakTunes)
   components/   desktop shell (Window, Desktop, Taskbar, StartMenu, BootScreen, MobileLauncher, Tabs, Icons, Weather,
                 ThemeSwitch, Wallpaper, Screensaver, BlueScreen, SearchPalette, TrayBalloon, desktop icon layout)
   data/         app registry, resume and project content, weather codes
   hooks/        useDragResize (pointer drag/resize), useMediaQuery, useWeather
   store/        windows.ts (Zustand store), actions.ts (focus management)
   theme/        theme.ts (current theme and saved choice)
+  music/        makTunes: instruments (Web Audio synthesis), the eight songs, the player and the visualizations
   games/        game logic for Solitaire, Bug Sweeper and Stackdle (pure functions, unit-tested) and the Stackdle word list
   wallpaper/    animated wallpapers (retroSky, liquidBlobs, particleName) and shared WebGL/canvas helpers
   styles/       theme, desktop, window, apps, mobile, themes (Modern and Future chrome), themes-apps (window contents),

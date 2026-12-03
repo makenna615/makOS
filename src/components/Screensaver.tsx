@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { getNowPlaying, subscribeNowPlaying, type NowPlaying } from '../music/nowPlaying';
 import { useThemeStore } from '../theme/theme';
 import { Icon } from './Icons';
 import { Wallpaper } from './Wallpaper';
@@ -12,12 +13,14 @@ const ACTIVITY_EVENTS = ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touc
  * Desktop screensaver: after a couple of idle minutes the current theme's animated wallpaper fills the
  * screen, with a slowly bouncing makOS badge (Retro and Modern; Future's particles already spell it).
  * Any mouse movement, key, touch or scroll ends it, and that first input isn't passed through to what's
- * underneath. Skipped for visitors who prefer reduced motion.
+ * underneath. Skipped for visitors who prefer reduced motion. If makTunes is playing, its visualization is the
+ * screensaver instead, like the old media players.
  */
 export function Screensaver() {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const theme = useThemeStore((s) => s.theme);
   const [active, setActive] = useState(false);
+  const nowPlaying = useSyncExternalStore(subscribeNowPlaying, getNowPlaying, () => null);
 
   useEffect(() => {
     if (reducedMotion) return;
@@ -70,6 +73,15 @@ export function Screensaver() {
   }, [active]);
 
   if (!active) return null;
+  if (nowPlaying) {
+    return (
+      <div className="screensaver is-music" aria-hidden="true">
+        <MusicVisual nowPlaying={nowPlaying} />
+        <p className="screensaver-now">♫ {nowPlaying.title}</p>
+        <p className="screensaver-hint">Move the mouse or press any key</p>
+      </div>
+    );
+  }
   return (
     <div className={`screensaver is-${theme}`} aria-hidden="true">
       <Wallpaper screensaver />
@@ -88,4 +100,14 @@ export function Screensaver() {
       <p className="screensaver-hint">Move the mouse or press any key</p>
     </div>
   );
+}
+
+/** The makTunes visualization, drawn full screen. */
+function MusicVisual({ nowPlaying }: { nowPlaying: NowPlaying }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    return canvas ? nowPlaying.paint(canvas) : undefined;
+  }, [nowPlaying]);
+  return <canvas ref={ref} className="screensaver-music" />;
 }

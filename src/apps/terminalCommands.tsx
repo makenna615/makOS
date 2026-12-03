@@ -36,6 +36,8 @@ const OPENABLE: Record<string, AppId> = {
   perfume: 'perfumes',
   bugsweeper: 'bug-sweeper',
   bugs: 'bug-sweeper',
+  music: 'maktunes',
+  tunes: 'maktunes',
 };
 
 const FILES: Record<string, string> = {
