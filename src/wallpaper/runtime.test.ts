@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { isEmptySpace, runLoop, setWallpaperPaused } from './runtime';
+import { getWebGL, isEmptySpace, runLoop, setWallpaperPaused } from './runtime';
 
 describe('isEmptySpace', () => {
   it('is true for the bare desktop or home screen', () => {
@@ -65,5 +65,42 @@ describe('runLoop', () => {
     runLoop(draw, true);
     tick(5);
     expect(draw).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('getWebGL', () => {
+  /** A canvas whose WebGL context reports the given renderer names. */
+  function canvasWith(renderer: string, unmasked?: string) {
+    const loseContext = vi.fn();
+    const gl = {
+      RENDERER: 1,
+      getParameter: (p: number) => (p === 1 ? renderer : unmasked),
+      getExtension: (name: string) =>
+        name === 'WEBGL_lose_context' ? { loseContext } : name === 'WEBGL_debug_renderer_info' && unmasked ? { UNMASKED_RENDERER_WEBGL: 2 } : null,
+    };
+    const getContext = vi.fn(() => gl);
+    return { canvas: { getContext } as unknown as HTMLCanvasElement, gl, getContext, loseContext };
+  }
+
+  it('asks the browser to refuse slow (software) WebGL', () => {
+    const { canvas, getContext } = canvasWith('ANGLE (NVIDIA GeForce)');
+    getWebGL(canvas);
+    expect(getContext).toHaveBeenCalledWith('webgl', expect.objectContaining({ failIfMajorPerformanceCaveat: true }));
+  });
+
+  it('uses a graphics chip, but not WebGL drawn in software', () => {
+    expect(getWebGL(canvasWith('WebKit WebGL', 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)').canvas)).not.toBeNull();
+    expect(getWebGL(canvasWith('Apple GPU').canvas)).not.toBeNull();
+    for (const name of ['Google SwiftShader', 'llvmpipe (LLVM 15.0.7, 256 bits)', 'Microsoft Basic Render Driver']) {
+      const { canvas, loseContext } = canvasWith('WebKit WebGL', `ANGLE (Google, Vulkan 1.3.0 (${name}))`);
+      expect(getWebGL(canvas)).toBeNull();
+      expect(loseContext).toHaveBeenCalled(); // the unused context is freed right away
+    }
+    expect(getWebGL(canvasWith('llvmpipe').canvas)).toBeNull(); // Firefox names it directly
+  });
+
+  it('is null when there is no WebGL at all', () => {
+    const canvas = { getContext: () => null } as unknown as HTMLCanvasElement;
+    expect(getWebGL(canvas)).toBeNull();
   });
 });

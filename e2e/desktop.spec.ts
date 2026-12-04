@@ -128,11 +128,26 @@ test.describe('themes', () => {
         await page.getByRole('button', { name: 'makOS' }).click();
         await settled(page.getByRole('menu', { name: 'makOS start menu' }));
       }
-      await expect(page.locator('.wallpaper.is-ready')).toHaveCount(1);
+      // The animated wallpaper has either started or (on a machine without a graphics chip) stood down.
+      await expect(page.locator('.wallpaper:not(.is-ready)')).toHaveCount(0, { timeout: 15_000 });
       const results = await new AxeBuilder({ page }).analyze();
       expect(results.violations).toEqual([]);
     });
   }
+
+  test('without a graphics chip, Retro keeps the still photo instead of animating in software', async ({ page }) => {
+    const hardware = await page.evaluate(() => {
+      const gl = document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+      const info = gl?.getExtension('WEBGL_debug_renderer_info');
+      const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+      return !!gl && !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+    });
+    test.skip(hardware, 'this browser has hardware WebGL, so the animation runs');
+    await expect(page.locator('.wallpaper')).toHaveCount(0, { timeout: 15_000 });
+    const still = await page.locator('.desktop, .mobile').first().evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(still).toContain('wallpaper');
+    expect(still).toContain('.jpg');
+  });
 
   test('arrow keys move the theme switch', async ({ page }) => {
     await page.getByRole('radio', { name: 'Retro' }).focus();

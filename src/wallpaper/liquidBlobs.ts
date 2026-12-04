@@ -1,6 +1,6 @@
 import {
   bindFullScreenTriangle,
-  createProgram,
+  createProgramsInBackground,
   getWebGL,
   isEmptySpace,
   releaseWebGL,
@@ -70,8 +70,12 @@ export const liquidBlobs: Wallpaper = async (canvas, { reducedMotion, ignorePaus
   }
   let program: WebGLProgram;
   try {
-    program = createProgram(gl, SHADER);
+    [program] = (await createProgramsInBackground(gl, [SHADER])) as [WebGLProgram];
   } catch {
+    releaseWebGL(gl);
+    return null;
+  }
+  if (!canvas.isConnected || gl.isContextLost()) {
     releaseWebGL(gl);
     return null;
   }

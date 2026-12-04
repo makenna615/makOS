@@ -13,6 +13,14 @@ export type Wallpaper = (canvas: HTMLCanvasElement, options: WallpaperOptions) =
 // Paused while the wallpaper can't be seen (a maximized window covers it). Set by the Wallpaper component.
 let wallpaperPaused = false;
 const pauseListeners = new Set<() => void>();
+/** Whether the wallpaper is covered, and a way to hear when that changes (returns an unsubscribe function). */
+export const isWallpaperPaused = () => wallpaperPaused;
+export function subscribeWallpaperPaused(listener: () => void) {
+  pauseListeners.add(listener);
+  return () => {
+    pauseListeners.delete(listener);
+  };
+}
 export function setWallpaperPaused(paused: boolean) {
   if (paused === wallpaperPaused) return;
   wallpaperPaused = paused;
@@ -73,6 +81,24 @@ export function runLoop(
  */
 export function trackSize(
   canvas: HTMLCanvasElement,
+  limits: { maxRatio: number; maxWidth: number },
+  onResize: (width: number, height: number, cssWidth: number, cssHeight: number) => void,
+): () => void {
+  return watchSize(canvas, limits, (width, height, cssWidth, cssHeight) => {
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    onResize(width, height, cssWidth, cssHeight);
+  });
+}
+
+/**
+ * Like trackSize, but only reports the pixel size the canvas should have, without setting it: for a canvas whose
+ * drawing has been handed to a worker (which sets the size itself).
+ */
+export function watchSize(
+  canvas: HTMLCanvasElement,
   { maxRatio, maxWidth }: { maxRatio: number; maxWidth: number },
   onResize: (width: number, height: number, cssWidth: number, cssHeight: number) => void,
 ): () => void {
@@ -82,10 +108,6 @@ export function trackSize(
     const ratio = Math.min(window.devicePixelRatio || 1, maxRatio, maxWidth / cssWidth);
     const width = Math.max(1, Math.round(cssWidth * ratio));
     const height = Math.max(1, Math.round(cssHeight * ratio));
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
     onResize(width, height, cssWidth, cssHeight);
   };
   apply();
@@ -126,31 +148,104 @@ export function trackPointer(canvas: HTMLCanvasElement) {
 
 const VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
 
+/** Renderer names of WebGL drawn by the processor instead of a graphics chip. */
+const SOFTWARE_RENDERER = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+
+/**
+ * A WebGL context, or null if there's none, or if it would be drawn in software (no graphics chip, or one the
+ * browser won't use). Software WebGL keeps the processor busy every frame, so those visitors get the theme's still
+ * background instead.
+ */
 export function getWebGL(canvas: HTMLCanvasElement): WebGLRenderingContext | null {
+  const gl = requestWebGL(canvas);
+  if (gl && isSoftwareWebGL(gl)) {
+    releaseWebGL(gl);
+    return null;
+  }
+  return gl;
+}
+
+/**
+ * Asks for a WebGL context without asking it anything yet. The browser sets the context up in the background, and
+ * the first question put to it (an extension, a parameter) waits for that, which can freeze the page for a moment.
+ * Doing other async work (like loading images) before calling isSoftwareWebGL hides that wait.
+ */
+export function requestWebGL(canvas: HTMLCanvasElement | OffscreenCanvas): WebGLRenderingContext | null {
   try {
-    return canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+    return canvas.getContext('webgl', {
+      alpha: false,
+      antialias: false,
+      premultipliedAlpha: false,
+      powerPreference: 'low-power',
+      failIfMajorPerformanceCaveat: true, // the browser's own "this would be slow" check
+    }) as WebGLRenderingContext | null;
   } catch {
     return null;
   }
 }
 
-/** Compiles a full-screen fragment shader. Throws with the compiler log on failure. */
-export function createProgram(gl: WebGLRenderingContext, fragment: string): WebGLProgram {
+/** Whether a context is drawn in software. A second check, for browsers that hand out software WebGL anyway. */
+export function isSoftwareWebGL(gl: WebGLRenderingContext) {
+  try {
+    let name = String(gl.getParameter(gl.RENDERER));
+    // Chrome and Safari only name the real renderer through this extension (Firefox names it directly above).
+    if (/^webkit webgl$/i.test(name)) {
+      const info = gl.getExtension('WEBGL_debug_renderer_info');
+      if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
+    }
+    return SOFTWARE_RENDERER.test(name);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Compiles full-screen fragment shaders. Where the browser supports it (KHR_parallel_shader_compile), the graphics
+ * driver compiles them in the background while the page stays responsive, instead of the page freezing until
+ * they're ready. Rejects with the compiler log on failure.
+ */
+export async function createProgramsInBackground(gl: WebGLRenderingContext, fragments: string[]): Promise<WebGLProgram[]> {
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+  const pending = fragments.map((fragment) => startProgram(gl, fragment));
+  if (parallel) {
+    const done = () => pending.every(({ program }) => gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR) === true);
+    while (!done()) {
+      if (gl.isContextLost()) throw new Error('WebGL context lost');
+      await new Promise((resolve) => setTimeout(resolve, 16));
+    }
+  }
+  return pending.map((p) => finishProgram(gl, p));
+}
+
+interface PendingProgram {
+  program: WebGLProgram;
+  shaders: WebGLShader[];
+}
+
+/** Compiles and links, without waiting for the result. */
+function startProgram(gl: WebGLRenderingContext, fragment: string): PendingProgram {
   const compile = (type: number, source: string) => {
     const shader = gl.createShader(type);
     if (!shader) throw new Error('Could not create shader');
     gl.shaderSource(shader, source);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'Shader error');
     return shader;
   };
   const program = gl.createProgram();
   if (!program) throw new Error('Could not create program');
-  gl.attachShader(program, compile(gl.VERTEX_SHADER, VERTEX));
-  gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragment));
+  const shaders = [compile(gl.VERTEX_SHADER, VERTEX), compile(gl.FRAGMENT_SHADER, fragment)];
+  for (const shader of shaders) gl.attachShader(program, shader);
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? 'Link error');
-  return program;
+  return { program, shaders };
+}
+
+/** Checks the result (this waits for the driver if it isn't finished). Throws with the compiler log on failure. */
+function finishProgram(gl: WebGLRenderingContext, { program, shaders }: PendingProgram): WebGLProgram {
+  if (gl.getProgramParameter(program, gl.LINK_STATUS)) return program;
+  for (const shader of shaders) {
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader) ?? 'Shader error');
+  }
+  throw new Error(gl.getProgramInfoLog(program) ?? 'Link error');
 }
 
 /** One triangle that covers the whole screen, bound to the program's `p` attribute. */
