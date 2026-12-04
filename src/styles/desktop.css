@@ -303,12 +303,14 @@
   position: absolute;
   left: 0;
   bottom: var(--taskbar-height);
-  width: 340px;
+  width: 480px;
+  max-width: calc(100vw - 16px);
   background: var(--surface-sunken);
   border: 1px solid var(--sky-800);
   border-radius: 8px 8px 0 0;
   box-shadow: 4px 0 18px rgba(0, 0, 0, 0.4);
-  overflow: hidden;
+  /* Visible, so a submenu can reach past the menu's edge; the header and footer round their own corners. */
+  overflow: visible;
   animation: menu-in 120ms ease-out;
 }
 @keyframes menu-in {
@@ -325,6 +327,7 @@
   color: #fff;
   background: linear-gradient(180deg, #1f6be0 0%, #2a75e6 60%, #1b5fd2 100%);
   border-bottom: 2px solid #f19b3a;
+  border-radius: 7px 7px 0 0;
 }
 .start-avatar,
 .about-avatar {
@@ -351,9 +354,63 @@
   opacity: 0.9;
 }
 .start-menu-list {
+  margin: 0;
+  padding: 0;
+}
+.start-menu-list ul {
   list-style: none;
   margin: 0;
   padding: 6px;
+}
+/* Two columns, like XP: the apps on white, quick links on a pale blue side. */
+.start-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 182px;
+}
+.start-col-side {
+  background: #d3e5fa;
+  border-left: 1px solid #95bdee;
+}
+.start-col-side .start-item-title {
+  color: #0c2f78;
+}
+.start-col-title {
+  padding: 4px 8px 2px;
+  font-size: 10px;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.start-menu-list [role='menuitem'].is-small {
+  padding: 4px 8px;
+}
+/* A row with a submenu: an arrow on the right, and the submenu beside it (over the side column, as in XP). */
+.start-has-sub {
+  position: relative;
+}
+.start-arrow {
+  flex: none;
+  margin-left: auto;
+  border-block: 4px solid transparent;
+  border-left: 5px solid currentColor;
+  opacity: 0.75;
+}
+.start-menu-list .start-sub {
+  position: absolute;
+  z-index: 2;
+  left: calc(100% - 4px);
+  top: -6px;
+  width: 280px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #7f9db9;
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.35);
+  animation: menu-in 120ms ease-out;
+}
+.start-menu-list .start-sub.is-up {
+  top: auto;
+  bottom: -6px;
 }
 .start-menu-list [role='menuitem'] {
   width: 100%;
@@ -371,14 +428,21 @@
   cursor: pointer;
 }
 .start-menu-list [role='menuitem']:hover,
-.start-menu-list [role='menuitem']:focus {
+.start-menu-list [role='menuitem']:focus,
+.start-menu-list [role='menuitem'][aria-expanded='true'] {
   color: #fff;
   background: var(--sky-700);
   outline: none;
 }
 .start-menu-list [role='menuitem']:hover .start-item-desc,
-.start-menu-list [role='menuitem']:focus .start-item-desc {
+.start-menu-list [role='menuitem']:focus .start-item-desc,
+.start-menu-list [role='menuitem'][aria-expanded='true'] .start-item-desc {
   color: #dbe9ff;
+}
+.start-menu-list [role='menuitem']:hover .start-item-title,
+.start-menu-list [role='menuitem']:focus .start-item-title,
+.start-menu-list [role='menuitem'][aria-expanded='true'] .start-item-title {
+  color: inherit;
 }
 .start-item-title {
   display: block;

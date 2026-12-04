@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { APPS, DESKTOP_APPS, GAME_APPS, LINKS, type AppId } from '../data/apps';
+import { APPS, DESKTOP_APPS, GAME_APPS, LINKS, SYSTEM_APPS, type AppId } from '../data/apps';
 import { RESUME } from '../data/resume';
 import { THEMES, isThemeId, type ThemeId } from '../theme/theme';
 
@@ -37,6 +37,8 @@ const OPENABLE: Record<string, AppId> = {
   bugsweeper: 'bug-sweeper',
   bugs: 'bug-sweeper',
   music: 'maktunes',
+  makos: 'system',
+  version: 'system',
   tunes: 'maktunes',
 };
 
@@ -132,7 +134,7 @@ export const COMMANDS: Record<string, Command> = {
     run: (args, ctx) => {
       const name = (args[0] ?? '').toLowerCase().replace(/[^a-z-]/g, '');
       const id = lookup(OPENABLE, name);
-      if (!id) return [`open: no app called "${args[0] ?? ''}"`, `Apps: ${[...DESKTOP_APPS, ...GAME_APPS].join(', ')}`];
+      if (!id) return [`open: no app called "${args[0] ?? ''}"`, `Apps: ${[...DESKTOP_APPS, ...GAME_APPS, ...SYSTEM_APPS].join(', ')}`];
       ctx.openApp(id);
       return `Opening ${APPS[id].title}…`;
     },
@@ -270,6 +272,6 @@ export function complete(line: string): string[] {
   }
   const [cmd, arg = ''] = parts;
   const options =
-    cmd === 'open' ? [...DESKTOP_APPS, ...GAME_APPS] : cmd === 'theme' ? THEMES.map((t) => t.id) : cmd === 'cat' ? Object.keys(FILES) : [];
+    cmd === 'open' ? [...DESKTOP_APPS, ...GAME_APPS, ...SYSTEM_APPS] : cmd === 'theme' ? THEMES.map((t) => t.id) : cmd === 'cat' ? Object.keys(FILES) : [];
   return options.filter((o) => o.startsWith(arg.toLowerCase())).map((o) => `${cmd} ${o}`);
 }

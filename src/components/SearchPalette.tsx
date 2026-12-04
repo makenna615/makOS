@@ -5,6 +5,7 @@ import { useThemeStore } from '../theme/theme';
 import { Icon } from './Icons';
 import { buildSearchItems, searchItems, type SearchItem } from './searchItems';
 import type { AppId } from '../data/apps';
+import { startTour } from '../tour/tourState';
 
 interface SearchPaletteProps {
   onClose: () => void;
@@ -60,6 +61,10 @@ export function SearchPalette({ onClose, onOpenApp, onRestart }: SearchPalettePr
       case 'restart':
         onClose();
         onRestart();
+        return;
+      case 'tour':
+        onClose();
+        startTour();
         return;
     }
   };

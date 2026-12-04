@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { THEMES, useThemeStore, type ThemeId } from '../theme/theme';
+import { afterTour } from '../tour/tourState';
 
 /** When the new theme is swapped in, mid-way through the transition overlay. */
 export const THEME_SWAP_MS = 330;
@@ -48,14 +49,15 @@ export function ThemeSwitch() {
   useEffect(() => {
     if (hintAlreadySeen()) return;
     let hide = 0;
-    const show = window.setTimeout(() => {
+    // If the guided tour is open, wait for it to finish so the hint doesn't pop up on top of it.
+    const cancel = afterTour(() => {
       if (hintAlreadySeen()) return; // they found the switch on their own in the meantime
       markHintSeen();
       setHint(true);
       hide = window.setTimeout(() => setHint(false), HINT_SHOW_MS);
     }, HINT_DELAY_MS);
     return () => {
-      window.clearTimeout(show);
+      cancel();
       window.clearTimeout(hide);
     };
   }, []);

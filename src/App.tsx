@@ -1,6 +1,7 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { APP_COMPONENTS, preloadApps } from './apps/registry';
 import type { BlueScreenCause, BlueScreenProps } from './components/BlueScreen';
+import type { ShutDownDialogProps } from './components/ShutDown';
 import { BootScreen } from './components/BootScreen';
 import { Desktop } from './components/Desktop';
 import { SearchPalette } from './components/SearchPalette';
@@ -18,17 +19,25 @@ import type { AppId } from './data/apps';
 import { openApp } from './store/actions';
 import { useWindowStore } from './store/windows';
 import { applyThemeToDocument, useThemeStore } from './theme/theme';
+import { getTourPhase, offerTour, shouldOfferTour, subscribeTour } from './tour/tourState';
 
 // Loaded the first time it's needed (and preloaded once the page is idle). Search stays in the main
 // download: it's small, and people start typing the moment it opens.
 const blueScreen = onDemand<BlueScreenProps>(() => import('./components/BlueScreen').then((m) => ({ default: m.BlueScreen })));
 const BlueScreen = blueScreen.Component;
+const tour = onDemand<{ onOpenApp: (id: AppId) => void; isMobile: boolean }>(() => import('./tour/Tour').then((m) => ({ default: m.Tour })));
+const Tour = tour.Component;
+const shutDownDialog = onDemand<ShutDownDialogProps>(() => import('./components/ShutDown').then((m) => ({ default: m.ShutDownDialog })));
+const ShutDownDialog = shutDownDialog.Component;
+const shutDownScreen = onDemand<{ onStart: () => void }>(() => import('./components/ShutDown').then((m) => ({ default: m.ShutDownScreen })));
+const ShutDownScreen = shutDownScreen.Component;
 
 /** Once the desktop is up and the browser is idle, fetch the on-demand parts so they open instantly later. */
 function preloadWhenIdle() {
   const run = () => {
     preloadApps();
     blueScreen.preload();
+    shutDownDialog.preload();
   };
   if (typeof window.requestIdleCallback === 'function') {
     const handle = window.requestIdleCallback(run, { timeout: 8000 });
@@ -70,6 +79,8 @@ export function App() {
 
   const [blueScreen, setBlueScreen] = useState<null | BlueScreenCause>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [shutDown, setShutDown] = useState<null | 'confirm' | 'off'>(null);
+  const tourPhase = useSyncExternalStore(subscribeTour, getTourPhase, getTourPhase);
   const restarts = useRef<number[]>([]);
 
   const restart = useCallback(() => {
@@ -131,25 +142,67 @@ export function App() {
 
   useEffect(() => (booting ? undefined : preloadWhenIdle()), [booting]);
 
+  // First visit: once the boot screen is done, offer the guided tour (or free roam).
+  useEffect(() => {
+    if (!booting && !shutDown && shouldOfferTour()) offerTour();
+  }, [booting, shutDown]);
+
+  const openShutDown = useCallback(() => setShutDown('confirm'), []);
+  const confirmShutDown = useCallback(() => {
+    useWindowStore.getState().closeAll();
+    setShutDown('off');
+  }, []);
+  const startUp = useCallback(() => {
+    setShutDown(null);
+    setBooting(true);
+  }, []);
+  const openForTour = useCallback(
+    (id: AppId) => {
+      if (isMobile) window.dispatchEvent(new CustomEvent(OPEN_APP_EVENT, { detail: id }));
+      else openApp(id, null);
+    },
+    [isMobile],
+  );
+
   if (booting) return <BootScreen onDone={finishBoot} />;
+  if (shutDown === 'off') {
+    return (
+      <LoadBoundary fallback={null}>
+        <Suspense fallback={null}>
+          <ShutDownScreen onStart={startUp} />
+        </Suspense>
+      </LoadBoundary>
+    );
+  }
   return (
     <>
       {isMobile ? (
-        <MobileLauncher onRestart={restart} onSearch={openSearch} />
+        <MobileLauncher onRestart={restart} onSearch={openSearch} onShutDown={openShutDown} />
       ) : (
-        <DesktopShell onRestart={restart} onSearch={openSearch} />
+        <DesktopShell onRestart={restart} onSearch={openSearch} onShutDown={openShutDown} />
       )}
       <LoadBoundary fallback={null}>
         <Suspense fallback={null}>
           {searchOpen && <SearchPalette onClose={() => setSearchOpen(false)} onOpenApp={openFromSearch} onRestart={restart} />}
           {blueScreen && <BlueScreen cause={blueScreen} onClose={closeBlueScreen} onRestart={restartFromBlueScreen} />}
+          {tourPhase !== 'idle' && <Tour onOpenApp={openForTour} isMobile={isMobile} />}
+          {shutDown === 'confirm' && (
+            <ShutDownDialog
+              onShutDown={confirmShutDown}
+              onRestart={() => {
+                setShutDown(null);
+                restart();
+              }}
+              onCancel={() => setShutDown(null)}
+            />
+          )}
         </Suspense>
       </LoadBoundary>
     </>
   );
 }
 
-function DesktopShell({ onRestart, onSearch }: { onRestart: () => void; onSearch: () => void }) {
+function DesktopShell({ onRestart, onSearch, onShutDown }: { onRestart: () => void; onSearch: () => void; onShutDown: () => void }) {
   const order = useWindowStore((s) => s.order);
   const windows = useWindowStore((s) => s.windows);
   const setViewport = useWindowStore((s) => s.setViewport);
@@ -194,7 +247,7 @@ function DesktopShell({ onRestart, onSearch }: { onRestart: () => void; onSearch
           );
         })}
       </main>
-      <Taskbar onRestart={onRestart} onSearch={onSearch} />
+      <Taskbar onRestart={onRestart} onSearch={onSearch} onShutDown={onShutDown} />
       <Screensaver />
     </div>
   );

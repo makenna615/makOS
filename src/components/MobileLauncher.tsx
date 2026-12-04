@@ -8,6 +8,7 @@ import { Icon } from './Icons';
 import { ThemeSwitch } from './ThemeSwitch';
 import { Wallpaper } from './Wallpaper';
 import { WeatherWidget } from './Weather';
+import { startTour } from '../tour/tourState';
 
 /**
  * Small screens get a phone-style launcher instead of draggable windows:
@@ -16,7 +17,7 @@ import { WeatherWidget } from './Weather';
 /** Ask the phone launcher to open an app as a sheet (search uses this). */
 export const OPEN_APP_EVENT = 'makos:open-app';
 
-export function MobileLauncher({ onRestart, onSearch }: { onRestart: () => void; onSearch: () => void }) {
+export function MobileLauncher({ onRestart, onSearch, onShutDown }: { onRestart: () => void; onSearch: () => void; onShutDown: () => void }) {
   // Sheets opened from inside other sheets (Games → Bug Sweeper) stack up, so Back returns one level.
   const [stack, setStack] = useState<AppId[]>([]);
   const openId = stack.at(-1) ?? null;
@@ -75,7 +76,7 @@ export function MobileLauncher({ onRestart, onSearch }: { onRestart: () => void;
         <span className="mobile-status-right">
           <WeatherWidget />
           <span className="tray-divider" aria-hidden="true" />
-          <Clock />
+          <Clock placement="down" />
         </span>
       </header>
       <main className="mobile-home">
@@ -113,9 +114,22 @@ export function MobileLauncher({ onRestart, onSearch }: { onRestart: () => void;
             </li>
           ))}
         </ul>
-        <button type="button" className="btn mobile-restart" onClick={onRestart}>
-          <Icon name="power" size={16} /> Restart makOS
-        </button>
+        <div className="mobile-system">
+          <button type="button" className="btn" onClick={startTour}>
+            Take the tour
+          </button>
+          <button type="button" className="btn" onClick={() => setStack(['system'])}>
+            About makOS
+          </button>
+        </div>
+        <div className="mobile-system">
+          <button type="button" className="btn mobile-restart" onClick={onRestart}>
+            <Icon name="restart" size={16} /> Restart
+          </button>
+          <button type="button" className="btn mobile-restart" onClick={onShutDown}>
+            <Icon name="power" size={16} /> Shut Down
+          </button>
+        </div>
       </main>
     </div>
   );

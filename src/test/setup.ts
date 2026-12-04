@@ -3,6 +3,7 @@ import { afterEach, beforeEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 import { useWindowStore } from '../store/windows';
 import { DEFAULT_THEME, useThemeStore } from '../theme/theme';
+import { endTour } from '../tour/tourState';
 
 // jsdom has no canvas. Returning null makes the animated wallpaper fall back to its still background.
 HTMLCanvasElement.prototype.getContext = (() => null) as typeof HTMLCanvasElement.prototype.getContext;
@@ -26,6 +27,9 @@ Object.defineProperty(window, 'matchMedia', {
 // Tests that need weather data stub fetch themselves.
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('Network is disabled in unit tests'))));
+  // Most tests are about other features, so act as a visitor who has already been offered the guided tour.
+  // The tour's own tests clear this.
+  localStorage.setItem('makos:tour-offered', '1');
 });
 
 afterEach(() => {
@@ -35,4 +39,5 @@ afterEach(() => {
   sessionStorage.clear();
   localStorage.clear();
   useThemeStore.setState({ theme: DEFAULT_THEME });
+  endTour();
 });

@@ -72,7 +72,10 @@
 
 .titlebar-controls {
   display: flex;
-  gap: 2px;
+  /* 22px buttons 3px apart keep each one a comfortable 24px+ target (WCAG 2.5.8), and the right margin keeps the
+     close button clear of the window's top-right resize corner. */
+  gap: 3px;
+  margin-right: 7px;
 }
 .tb-btn {
   position: relative;

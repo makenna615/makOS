@@ -24,6 +24,7 @@ const ON_DEMAND = {
   terminal: onDemand<AppProps>(() => import('./Terminal').then((m) => ({ default: m.Terminal }))),
   solitaire: onDemand<AppProps>(() => import('./Solitaire').then((m) => ({ default: m.Solitaire }))),
   maktunes: onDemand<AppProps>(() => import('./MakTunes').then((m) => ({ default: m.MakTunes }))),
+  system: onDemand<AppProps>(() => import('./AboutMakOS').then((m) => ({ default: m.AboutMakOS }))),
   'fourth-down': onDemand<AppProps>(() =>
     loadProjectWindow().then((m) => ({ default: () => <m.ProjectWindow projectId="fourth-down" /> })),
   ),
@@ -43,6 +44,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppProps>> = {
   terminal: ON_DEMAND.terminal.Component,
   solitaire: ON_DEMAND.solitaire.Component,
   maktunes: ON_DEMAND.maktunes.Component,
+  system: ON_DEMAND.system.Component,
   'fourth-down': ON_DEMAND['fourth-down'].Component,
   perfumes: ON_DEMAND.perfumes.Component,
 };

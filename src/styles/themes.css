@@ -323,12 +323,32 @@
   border-radius: 8px;
 }
 [data-theme='modern'] .start-menu-list [role='menuitem']:hover,
-[data-theme='modern'] .start-menu-list [role='menuitem']:focus {
+[data-theme='modern'] .start-menu-list [role='menuitem']:focus,
+[data-theme='modern'] .start-menu-list [role='menuitem'][aria-expanded='true'] {
   background: var(--accent);
 }
 [data-theme='modern'] .start-menu-list [role='menuitem']:hover .start-item-desc,
-[data-theme='modern'] .start-menu-list [role='menuitem']:focus .start-item-desc {
+[data-theme='modern'] .start-menu-list [role='menuitem']:focus .start-item-desc,
+[data-theme='modern'] .start-menu-list [role='menuitem'][aria-expanded='true'] .start-item-desc {
   color: #fff;
+}
+[data-theme='modern'] .start-menu-header {
+  border-radius: 13px 13px 0 0;
+}
+[data-theme='modern'] .start-col-side {
+  background: rgba(0, 0, 0, 0.035);
+  border-left: 1px solid rgba(0, 0, 0, 0.06);
+}
+[data-theme='modern'] .start-col-side .start-item-title {
+  color: inherit;
+}
+/* Submenus: a macOS-style menu popover. */
+[data-theme='modern'] .start-menu-list .start-sub {
+  padding: 5px;
+  background: rgba(250, 251, 255, 0.98);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(20, 30, 70, 0.25);
 }
 
 /* Windows: rounded, light, flat controls. */
@@ -368,6 +388,9 @@
 }
 [data-theme='modern'] .window:not(.is-focused) .titlebar-title {
   color: #5d6575;
+}
+[data-theme='modern'] .titlebar-controls {
+  margin-right: 0;
 }
 [data-theme='modern'] .tb-btn {
   width: 32px;
@@ -645,17 +668,39 @@
   color: #8fb8cc;
 }
 [data-theme='future'] .start-menu-list [role='menuitem']:hover,
-[data-theme='future'] .start-menu-list [role='menuitem']:focus {
+[data-theme='future'] .start-menu-list [role='menuitem']:focus,
+[data-theme='future'] .start-menu-list [role='menuitem'][aria-expanded='true'] {
   color: #fff;
   background: rgba(111, 227, 255, 0.18);
   box-shadow: inset 2px 0 0 var(--neon);
 }
 [data-theme='future'] .start-menu-list [role='menuitem']:hover .start-item-desc,
-[data-theme='future'] .start-menu-list [role='menuitem']:focus .start-item-desc {
+[data-theme='future'] .start-menu-list [role='menuitem']:focus .start-item-desc,
+[data-theme='future'] .start-menu-list [role='menuitem'][aria-expanded='true'] .start-item-desc {
   color: #cdeffb;
 }
 [data-theme='future'] .start-separator {
   background: linear-gradient(90deg, transparent, var(--neon-dim), transparent);
+}
+[data-theme='future'] .start-menu-header {
+  border-radius: 0;
+}
+[data-theme='future'] .start-col-side {
+  background: rgba(111, 227, 255, 0.05);
+  border-left: 1px solid var(--neon-dim);
+}
+[data-theme='future'] .start-col-side .start-item-title {
+  color: inherit;
+}
+[data-theme='future'] .start-col-title {
+  font-family: var(--font-mono);
+  color: #8fb8cc;
+}
+/* Submenus: a second HUD panel docked beside the row. */
+[data-theme='future'] .start-menu-list .start-sub {
+  background: rgba(3, 12, 28, 0.98);
+  border: 1px solid var(--neon-dim);
+  box-shadow: 0 0 24px rgba(0, 190, 255, 0.25);
 }
 
 /* Windows: dark neon frame and title bar. The contents stay light so every app stays easy to read. */
@@ -699,6 +744,7 @@
 }
 [data-theme='future'] .titlebar-controls {
   gap: 6px;
+  margin-right: 0;
 }
 [data-theme='future'] .tb-btn {
   width: 20px;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { puzzleNumber, wordFor } from '../games/stackdleWords';
 import { openApp } from '../store/actions';
+import { afterTour } from '../tour/tourState';
 
 /** One tip per visit, this long after the desktop appears. */
 export const BALLOON_DELAY_MS = 40_000;
@@ -98,7 +99,7 @@ export function TrayBalloon({ onSearch }: { onSearch: () => void }) {
 
   useEffect(() => {
     let hide = 0;
-    const show = window.setTimeout(() => {
+    const cancel = afterTour(() => {
       if (document.hidden) return;
       const next = nextTip();
       if (!next) return;
@@ -106,7 +107,7 @@ export function TrayBalloon({ onSearch }: { onSearch: () => void }) {
       hide = window.setTimeout(() => setTip(null), BALLOON_SHOW_MS);
     }, BALLOON_DELAY_MS);
     return () => {
-      window.clearTimeout(show);
+      cancel();
       window.clearTimeout(hide);
     };
   }, []);

@@ -85,7 +85,7 @@ describe('blue screen easter egg', () => {
 
   const restartFromStartMenu = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: 'makOS' }));
-    await user.click(screen.getByRole('menuitem', { name: 'Restart makOS' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Restart' }));
   };
 
   it('appears after 3 restarts within 5 minutes and can be dismissed with any key', async () => {

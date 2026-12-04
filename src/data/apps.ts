@@ -14,9 +14,10 @@ export type AppId =
   | 'stackdle'
   | 'terminal'
   | 'solitaire'
-  | 'maktunes';
+  | 'maktunes'
+  | 'system';
 
-export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'music';
+export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'music' | 'logo';
 
 export interface AppMeta {
   id: AppId;
@@ -109,6 +110,14 @@ export const APPS: Record<AppId, AppMeta> = {
     description: 'Ask makOS about me from the command line',
     defaultSize: { width: 640, height: 420 },
   },
+  system: {
+    id: 'system',
+    title: 'About makOS',
+    label: 'About makOS',
+    icon: 'logo',
+    description: 'Version, how makOS is built, and its Lighthouse scores',
+    defaultSize: { width: 500, height: 470 },
+  },
   maktunes: {
     id: 'maktunes',
     title: 'makTunes',
@@ -129,6 +138,9 @@ export const APPS: Record<AppId, AppMeta> = {
 
 /** Order of icons on the desktop and in the start menu. */
 export const DESKTOP_APPS: AppId[] = ['about', 'resume', 'projects', 'contact', 'fourth-down', 'perfumes', 'games', 'terminal', 'maktunes'];
+
+/** System windows: not on the desktop, but in the Start menu, search and the terminal. */
+export const SYSTEM_APPS: AppId[] = ['system'];
 
 /** Apps inside the Games folder. */
 export const GAME_APPS: AppId[] = ['solitaire', 'bug-sweeper', 'stackdle'];

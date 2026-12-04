@@ -1,4 +1,4 @@
-import { APPS, DESKTOP_APPS, GAME_APPS, LINKS, type AppId, type IconName } from '../data/apps';
+import { APPS, DESKTOP_APPS, GAME_APPS, LINKS, SYSTEM_APPS, type AppId, type IconName } from '../data/apps';
 import { RESUME } from '../data/resume';
 import { THEMES, type ThemeId } from '../theme/theme';
 
@@ -7,7 +7,8 @@ export type SearchAction =
   | { kind: 'theme'; theme: ThemeId }
   | { kind: 'link'; href: string; newTab: boolean }
   | { kind: 'copy-email' }
-  | { kind: 'restart' };
+  | { kind: 'restart' }
+  | { kind: 'tour' };
 
 export interface SearchItem {
   key: string;
@@ -27,7 +28,7 @@ const words = (s: string) => s.toLowerCase().split(/[^a-z0-9+#.]+/).filter(Boole
 /** Everything search can find. Built from the app list and resume, so it stays in sync. */
 export function buildSearchItems(): SearchItem[] {
   const items: SearchItem[] = [];
-  for (const id of [...DESKTOP_APPS, ...GAME_APPS]) {
+  for (const id of [...DESKTOP_APPS, ...GAME_APPS, ...SYSTEM_APPS]) {
     const app = APPS[id];
     items.push({
       key: `app:${id}`,
@@ -109,6 +110,15 @@ export function buildSearchItems(): SearchItem[] {
       icon: 'about',
       keywords: ['linkedin', 'profile', 'connect'],
       action: { kind: 'link', href: LINKS.linkedin, newTab: true },
+    },
+    {
+      key: 'act:tour',
+      title: 'Take the tour',
+      detail: 'A quick guided tour of my work',
+      group: 'Action',
+      icon: 'logo',
+      keywords: ['tour', 'guide', 'walkthrough', 'help', 'start', 'intro', 'recruiter', 'overview'],
+      action: { kind: 'tour' },
     },
     {
       key: 'act:restart',

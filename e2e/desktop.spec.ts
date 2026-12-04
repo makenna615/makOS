@@ -12,6 +12,11 @@ test.beforeEach(async ({ page }) => {
   await page.route('https://api.open-meteo.com/**', (route) =>
     route.fulfill({ json: { current: { temperature_2m: 41.6, weather_code: 2, is_day: 1 } } }),
   );
+  // Most tests are about other features, so act as a visitor who has already been offered the guided tour.
+  // The tour's own tests remove this.
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('e2e:fresh-visitor')) localStorage.setItem('makos:tour-offered', '1');
+  });
   await page.goto('/');
   await page.keyboard.press('Space'); // skip the boot screen
 });
@@ -286,13 +291,14 @@ test.describe('solitaire', () => {
 
 test.describe('makTunes', () => {
   test('plays music, keeps playing while minimized, and is accessible', async ({ page, isMobile }) => {
+    test.slow(); // live audio synthesis is heavy on small CI machines
     if (isMobile) await page.getByRole('button', { name: 'makTunes', exact: true }).click();
     else await page.getByRole('list', { name: 'Desktop' }).getByRole('button', { name: 'makTunes', exact: true }).dblclick();
     const position = page.getByRole('slider', { name: 'Position' });
     await page.getByRole('button', { name: 'Play' }).click();
     await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
     await expect.poll(async () => Number(await position.inputValue()), { timeout: 10_000 }).toBeGreaterThan(0);
-    await page.getByRole('combobox', { name: 'Visualization' }).selectOption('spikes');
+    await page.getByRole('combobox', { name: 'Visualization' }).selectOption('bars');
     await page.getByRole('button', { name: 'Mute', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -308,6 +314,61 @@ test.describe('makTunes', () => {
       await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
       await expect(position).toHaveValue('0');
     }
+  });
+});
+
+test.describe('tour, clock and shut down', () => {
+  test('a first-time visitor is offered the tour and can step through it', async ({ page, isMobile }) => {
+    // Become a brand-new visitor (the shared setup marks everyone as already offered).
+    await page.evaluate(() => {
+      sessionStorage.setItem('e2e:fresh-visitor', '1');
+      localStorage.removeItem('makos:tour-offered');
+      localStorage.removeItem('makos:theme-hint-seen');
+    });
+    await page.reload();
+    const offer = page.getByRole('dialog', { name: 'Welcome to makOS' });
+    await expect(offer).toBeVisible();
+    await settled(page.locator('.tour-backdrop'));
+    expect((await new AxeBuilder({ page }).include('.tour-offer').analyze()).violations).toEqual([]);
+    await offer.getByRole('button', { name: 'Take the tour' }).click();
+    const tip = page.locator('.tour-tip');
+    await expect(tip.getByRole('heading')).toHaveText("Hi, I'm Makenna");
+    await tip.getByRole('button', { name: 'Next' }).click();
+    await expect(tip.getByRole('heading')).toHaveText('Featured project: Memories into Perfumes');
+    if (!isMobile) await expect(page.getByRole('dialog', { name: 'Memories into Perfumes', exact: true })).toBeVisible();
+    await settled(page.locator('.tour-dim'));
+    expect((await new AxeBuilder({ page }).include('.tour-tip').analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(tip).toHaveCount(0);
+    // Not offered again.
+    await page.reload();
+    await expect(page.getByRole('dialog', { name: 'Welcome to makOS' })).toHaveCount(0);
+  });
+
+  test('the clock opens a calendar flyout', async ({ page }) => {
+    await page.locator('button.clock').click();
+    const flyout = page.getByRole('dialog', { name: 'Date and time' });
+    await expect(flyout).toBeVisible();
+    await settled(flyout);
+    await expect(flyout.getByText('Open to work')).toBeVisible();
+    expect((await new AxeBuilder({ page }).include('.clock-flyout').analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(flyout).toHaveCount(0);
+  });
+
+  test('shut down shows the off screen, and Start makOS boots back up', async ({ page, isMobile }) => {
+    if (isMobile) await page.getByRole('button', { name: 'Shut Down' }).click();
+    else {
+      await page.getByRole('button', { name: 'makOS' }).click();
+      await page.getByRole('menuitem', { name: 'Shut Down' }).click();
+    }
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Turn Off' }).click();
+    await expect(page.getByRole('heading', { name: /safe to turn off/ })).toBeVisible();
+    await settled(page.locator('.shutdown-screen')); // scan once the fade-in has finished
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.getByRole('button', { name: 'Start makOS' }).click();
+    await page.keyboard.press('Space'); // skip the boot screen
+    await expect(page.locator(isMobile ? '.mobile-home' : '.start-button')).toBeVisible();
   });
 });
 

@@ -28,4 +28,7 @@ Source: https://github.com/makenna615/makOS
 - makTunes: a retro media player with eight original songs synthesized live in the browser (Web Audio API, no audio
   files) and seven classic-style visualizations.
 - Search with Ctrl+K, movable desktop icons, keyboard access throughout, and a phone layout.
+- A guided tour for first-time visitors (About Me, the featured Memories into Perfumes project, skills, contact),
+  an About makOS window with build details and Lighthouse scores, a tray clock flyout noting that Makenna is open
+  to full-time software engineer roles and available for interviews (Central Time), and a Shut Down screen.
 - Parts most visitors don't open (games, terminal, makTunes, project windows) load on demand to keep the first load small.

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from 'react';
 import type { IconName } from '../data/apps';
 
 interface IconProps {
-  name: IconName | 'logo' | 'power' | 'text' | 'search';
+  name: IconName | 'logo' | 'power' | 'restart' | 'text' | 'search';
   size?: number;
 }
 
@@ -226,6 +226,13 @@ const PATHS: Record<Exclude<IconProps['name'], 'logo'>, ReactNode> = {
         />
       </g>
       <path d="M14 19c-2.6-3.4-7 .3-3.8 3.6L14 26l3.8-3.4c3.2-3.3-1.2-7-3.8-3.6z" fill="#c8102e" />
+    </>
+  ),
+  restart: (
+    <>
+      <circle cx="24" cy="24" r="20" fill="#2fa84f" />
+      <path d="M33 17.5A11 11 0 1 0 35 26" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+      <path d="M34.5 9.5v9h-9" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
     </>
   ),
   power: (

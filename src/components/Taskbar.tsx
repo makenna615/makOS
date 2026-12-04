@@ -12,9 +12,10 @@ import { WeatherWidget } from './Weather';
 interface TaskbarProps {
   onRestart: () => void;
   onSearch: () => void;
+  onShutDown: () => void;
 }
 
-export function Taskbar({ onRestart, onSearch }: TaskbarProps) {
+export function Taskbar({ onRestart, onSearch, onShutDown }: TaskbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const startRef = useRef<HTMLButtonElement>(null);
   const windows = useWindowStore((s) => s.windows);
@@ -45,7 +46,7 @@ export function Taskbar({ onRestart, onSearch }: TaskbarProps) {
         <Icon name="logo" size={22} />
         <span>makOS</span>
       </button>
-      {menuOpen && <StartMenu onClose={closeMenu} onRestart={onRestart} />}
+      {menuOpen && <StartMenu onClose={closeMenu} onRestart={onRestart} onShutDown={onShutDown} />}
       <button type="button" className="taskbar-search" title="Search (Ctrl+K)" aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}>
         <Icon name="search" size={18} />
         <span className="taskbar-search-label">Search</span>
