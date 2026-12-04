@@ -252,6 +252,22 @@ test.describe('solitaire', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   });
 
+  test('Spider deals a row, shows a move and has no accessibility violations', async ({ page, isMobile }) => {
+    if (isMobile) await page.getByRole('button', { name: 'Games', exact: true }).click();
+    else await page.getByRole('list', { name: 'Desktop' }).getByRole('button', { name: 'Games', exact: true }).dblclick();
+    await page.getByRole('button', { name: /^Spider/ }).click();
+    const spider = page.locator('.app.spider');
+    await expect(spider.locator('.spider-tableau .pc')).toHaveCount(54);
+    await page.getByRole('button', { name: /^Deal a new row\. 5 deals left/ }).click();
+    await expect(spider.locator('.spider-tableau .pc')).toHaveCount(64);
+    await expect(page.getByRole('button', { name: /^Deal a new row\. 4 deals left/ })).toBeVisible();
+    await spider.locator('.sol-stage').click({ position: { x: 4, y: 4 } });
+    await page.keyboard.press('m');
+    await expect(spider.getByRole('status')).toHaveText(/Try moving|No moves left/);
+    await settled(spider.locator('.spider-tableau .pc').last());
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  });
+
   test('dragging a card shows it under the pointer and drops it on a legal column', async ({ page, isMobile }) => {
     test.skip(isMobile, 'mouse drag');
     await page.getByRole('button', { name: 'Close About Me' }).click();

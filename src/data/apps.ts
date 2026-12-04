@@ -14,10 +14,11 @@ export type AppId =
   | 'stackdle'
   | 'terminal'
   | 'solitaire'
+  | 'spider'
   | 'maktunes'
   | 'system';
 
-export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'music' | 'logo';
+export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'spider' | 'music' | 'logo';
 
 export interface AppMeta {
   id: AppId;
@@ -83,7 +84,7 @@ export const APPS: Record<AppId, AppMeta> = {
     title: 'Games',
     label: 'Games',
     icon: 'games',
-    description: 'Solitaire, Bug Sweeper and Stackdle',
+    description: 'Solitaire, Spider, Bug Sweeper and Stackdle',
     defaultSize: { width: 520, height: 340 },
   },
   'bug-sweeper': {
@@ -101,6 +102,14 @@ export const APPS: Record<AppId, AppMeta> = {
     icon: 'cards',
     description: 'The classic card game, makOS style',
     defaultSize: { width: 680, height: 560 },
+  },
+  spider: {
+    id: 'spider',
+    title: 'Spider',
+    label: 'Spider',
+    icon: 'spider',
+    description: 'Two-deck solitaire: build King to Ace in one suit',
+    defaultSize: { width: 860, height: 620 },
   },
   terminal: {
     id: 'terminal',
@@ -143,7 +152,7 @@ export const DESKTOP_APPS: AppId[] = ['about', 'resume', 'projects', 'contact', 
 export const SYSTEM_APPS: AppId[] = ['system'];
 
 /** Apps inside the Games folder. */
-export const GAME_APPS: AppId[] = ['solitaire', 'bug-sweeper', 'stackdle'];
+export const GAME_APPS: AppId[] = ['solitaire', 'spider', 'bug-sweeper', 'stackdle'];
 
 export const LINKS = {
   email: 'makennaipeters@gmail.com',

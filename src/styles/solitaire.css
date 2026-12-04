@@ -264,6 +264,20 @@
     font-size: calc(var(--cw) * 0.26);
   }
 }
+/* The same small cards for copies drawn outside the table (a card being dragged, or flying to the completed
+   pile), which the container query above can't reach. */
+.is-small-cards .pc-pips,
+.is-small-cards .pc-court,
+.is-small-cards .pc-ace,
+.is-small-cards .pc-corner.is-bottom {
+  display: none;
+}
+.is-small-cards .pc-big {
+  display: block;
+}
+.is-small-cards .pc-corner {
+  font-size: calc(var(--cw) * 0.26);
+}
 
 /* Card back: the makOS logo on a patterned panel. */
 .pc.is-back {
@@ -284,12 +298,7 @@ button.pc.is-back:focus-visible {
 .pc-back-art {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-}
-.pc-back-art .icon {
-  width: 60%;
-  height: auto;
+  background: url('/card-logo.svg') center / 60% auto no-repeat;
 }
 /* Picture backs (Game › Deck…): one shared image per back, supplied as --back-img. */
 .pc.is-back.has-art {
@@ -340,8 +349,8 @@ button.pc.is-back:focus-visible {
   height: auto;
   aspect-ratio: 5 / 7;
 }
-.sol-deck-tile .pc-back-art .icon {
-  width: 55%;
+.sol-deck-tile .pc-back-art {
+  background-size: 55% auto;
 }
 .sol-deck-tile[aria-checked='true'] {
   color: #fff;
@@ -523,4 +532,93 @@ button.pc.is-back:focus-visible {
   .sol-hint-touch {
     display: inline;
   }
+}
+
+/* ================= Spider ================= */
+/* Same table, cards and decks as Solitaire, with 10 columns. Completed suits stack at the bottom left and the deck
+   (one card per deal left) at the bottom right, like the original. */
+.spider .sol-table {
+  --cw: min(78px, calc((100cqw - 11 * var(--gap)) / 10));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+}
+.spider .spider-tableau {
+  grid-template-columns: repeat(10, var(--cw));
+  flex: 1;
+  margin-top: 0;
+}
+.spider-bottom {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: var(--gap) calc(var(--gap) * 0.5) 0;
+}
+.spider-done,
+.spider-stock {
+  position: relative;
+  height: var(--ch);
+}
+.spider-done {
+  width: calc(var(--cw) * (1 + 7 * 0.3));
+}
+.spider-done .pc {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * var(--cw) * 0.3);
+  cursor: default;
+}
+/* A completed run still flying down to the pile. */
+.spider-done .pc.is-landing {
+  visibility: hidden;
+}
+.spider-stock {
+  width: calc(var(--cw) * (1 + 4 * 0.18));
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--card-radius);
+  cursor: pointer;
+}
+span.spider-stock {
+  cursor: default;
+}
+.spider-stock .pc {
+  position: absolute;
+  top: 0;
+  left: calc(var(--i) * var(--cw) * 0.18);
+}
+.spider-stock:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.spider .pc-empty > span {
+  display: none;
+}
+/* Game › Show a move: the cards to move and where they go glow for a moment. */
+.spider .pc.is-hint,
+.spider .pc-empty.is-hint,
+.spider-stock.is-hint .pc:last-child {
+  outline: 3px solid #ffd23f;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 4px rgba(255, 210, 63, 0.35);
+}
+[data-theme='modern'] .spider .pc.is-hint,
+[data-theme='modern'] .spider .pc-empty.is-hint,
+[data-theme='modern'] .spider-stock.is-hint .pc:last-child {
+  outline-color: #3478f6;
+  box-shadow: 0 0 0 4px rgba(52, 120, 246, 0.3);
+}
+[data-theme='future'] .spider .pc.is-hint,
+[data-theme='future'] .spider .pc-empty.is-hint,
+[data-theme='future'] .spider-stock.is-hint .pc:last-child {
+  outline-color: #6fe3ff;
+  box-shadow: 0 0 12px rgba(111, 227, 255, 0.8);
+}
+/* Cards flying to the completed pile (on the page itself, above the window). */
+.spider-flights .pc {
+  position: fixed;
+  z-index: 9000;
+  pointer-events: none;
 }

@@ -35,7 +35,7 @@ export const TOUR_STEPS: Step[] = [
 
 const EXTRAS: { icon: Parameters<typeof Icon>[0]['name']; label: string; text: string }[] = [
   { icon: 'terminal', label: 'Terminal', text: 'Ask about me from the command line' },
-  { icon: 'games', label: 'Games', text: 'Solitaire, Bug Sweeper and Stackdle' },
+  { icon: 'games', label: 'Games', text: 'Solitaire, Spider, Bug Sweeper and Stackdle' },
   { icon: 'music', label: 'makTunes', text: 'Original music made in code' },
   { icon: 'logo', label: 'Three themes', text: 'Retro, Modern and Future, at the top' },
 ];

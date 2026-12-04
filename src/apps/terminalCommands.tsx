@@ -140,8 +140,8 @@ export const COMMANDS: Record<string, Command> = {
     },
   },
   games: {
-    summary: 'Play Bug Sweeper or Stackdle',
-    run: () => ['Solitaire:   open solitaire', 'Bug Sweeper: open bug-sweeper', 'Stackdle:    open stackdle'],
+    summary: 'Play Solitaire, Spider, Bug Sweeper or Stackdle',
+    run: () => ['Solitaire:   open solitaire', 'Spider:      open spider', 'Bug Sweeper: open bug-sweeper', 'Stackdle:    open stackdle'],
   },
   theme: {
     summary: 'Show or switch theme: theme retro | modern | future',

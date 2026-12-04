@@ -228,6 +228,38 @@ const PATHS: Record<Exclude<IconProps['name'], 'logo'>, ReactNode> = {
       <path d="M14 19c-2.6-3.4-7 .3-3.8 3.6L14 26l3.8-3.4c3.2-3.3-1.2-7-3.8-3.6z" fill="#c8102e" />
     </>
   ),
+  spider: (
+    <>
+      <rect x="5" y="9" width="22" height="31" rx="3" transform="rotate(-12 16 24)" fill="#fff" stroke="#4a5470" strokeWidth="1.6" />
+      {/* The makOS card back, like the Solitaire icon. */}
+      <g transform="rotate(10 30 22)">
+        <rect x="19" y="7" width="22" height="31" rx="3" fill="#fff" stroke="#0b2a6b" strokeWidth="1.6" />
+        <rect x="21.2" y="9.2" width="17.6" height="26.6" rx="1.5" fill="#1450b8" />
+        <path
+          d="M21.2 12.2L24.2 9.2M21.2 15.8L27.8 9.2M21.2 19.4L31.4 9.2M21.2 23L35 9.2M21.2 26.6L38.6 9.2M21.2 30.2L38.8 12.6M21.2 33.8L38.8 16.2M38.8 19.8L22.8 35.8M38.8 23.4L26.4 35.8M38.8 27L30 35.8M38.8 30.6L33.6 35.8M38.8 34.2L37.2 35.8"
+          stroke="#5f8fe0"
+          strokeWidth="1.3"
+        />
+      </g>
+      <path d="M14.5 16C12.6 19.6 7.9 21.5 7.9 25.3c0 2.9 2.9 4.3 5.2 2.4L12 31.6h5.6l-1.4-3.9c2.4 1.9 5.2.5 5.2-2.4 0-3.8-4.7-5.7-6.9-9.3z" fill="#1b1f2b" />
+      {/* A spider hanging on its thread. */}
+      <path d="M33 0v26" stroke="#1b1f2b" strokeWidth="1" />
+      <g transform="translate(33 31) scale(.78)">
+        <path
+          d="M-3-2l-5-4-2-5M3-2l5-4 2-5M-4 0h-7l-3-3M4 0h7l3-3M-4 2l-6 3-2 4M4 2l6 3 2 4M-3 4l-3 6v4M3 4l3 6v4"
+          fill="none"
+          stroke="#1b1f2b"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <ellipse cx="0" cy="3" rx="4.2" ry="5" fill="#1b1f2b" />
+        <circle cx="0" cy="-3" r="2.8" fill="#1b1f2b" />
+        <circle cx="-1" cy="-3.6" r=".7" fill="#fff" />
+        <circle cx="1" cy="-3.6" r=".7" fill="#fff" />
+      </g>
+    </>
+  ),
   restart: (
     <>
       <circle cx="24" cy="24" r="20" fill="#2fa84f" />

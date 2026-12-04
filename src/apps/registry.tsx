@@ -23,6 +23,7 @@ const ON_DEMAND = {
   stackdle: onDemand<AppProps>(() => import('./Stackdle').then((m) => ({ default: m.Stackdle }))),
   terminal: onDemand<AppProps>(() => import('./Terminal').then((m) => ({ default: m.Terminal }))),
   solitaire: onDemand<AppProps>(() => import('./Solitaire').then((m) => ({ default: m.Solitaire }))),
+  spider: onDemand<AppProps>(() => import('./Spider').then((m) => ({ default: m.Spider }))),
   maktunes: onDemand<AppProps>(() => import('./MakTunes').then((m) => ({ default: m.MakTunes }))),
   system: onDemand<AppProps>(() => import('./AboutMakOS').then((m) => ({ default: m.AboutMakOS }))),
   'fourth-down': onDemand<AppProps>(() =>
@@ -43,6 +44,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppProps>> = {
   stackdle: ON_DEMAND.stackdle.Component,
   terminal: ON_DEMAND.terminal.Component,
   solitaire: ON_DEMAND.solitaire.Component,
+  spider: ON_DEMAND.spider.Component,
   maktunes: ON_DEMAND.maktunes.Component,
   system: ON_DEMAND.system.Component,
   'fourth-down': ON_DEMAND['fourth-down'].Component,

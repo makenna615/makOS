@@ -23,7 +23,7 @@ Source: https://github.com/makenna615/makOS
 - Hand-built window manager: drag, resize, minimize, maximize, and snap windows to half the screen. No window library.
 - Three themes (Retro, Modern, Future), each with its own animated wallpaper drawn with WebGL or canvas.
 - Apps: About Me, Resume, Projects (Fourth Down, Memories into Perfumes), Contact, a Terminal that answers
-  questions about Makenna from her resume data, and a Games folder with Solitaire (Klondike), Bug Sweeper (a developer-themed
+  questions about Makenna from her resume data, and a Games folder with Solitaire (Klondike), Spider (two-deck solitaire), Bug Sweeper (a developer-themed
   mine-sweeping puzzle) and Stackdle (a daily 5-letter tech-word game with clues from her resume).
 - makTunes: a retro media player with eight original songs synthesized live in the browser (Web Audio API, no audio
   files) and seven classic-style visualizations.
