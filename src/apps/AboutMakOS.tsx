@@ -92,8 +92,8 @@ function Lighthouse() {
         </section>
       ))}
       <p className="am-note">
-        Measured {LIGHTHOUSE.measured} on {LIGHTHOUSE.url}. Performance includes the boot animation and the animated
-        wallpaper starting up.
+        Measured {LIGHTHOUSE.measured} on {LIGHTHOUSE.url}, including the boot animation and the animated wallpaper
+        (which draws in a background thread, so it never holds up the page).
       </p>
     </div>
   );

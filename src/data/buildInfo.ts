@@ -22,8 +22,8 @@ export const lastUpdated = () => dateFormat.format(new Date(BUILD_INFO.builtAt))
  * (npx lighthouse) after notable releases rather than on every deploy; `measured` says when.
  */
 export const LIGHTHOUSE = {
-  measured: 'December 3, 2026',
+  measured: 'December 4, 2026',
   url: 'mak-os-portfolio.vercel.app',
-  desktop: { performance: 74, accessibility: 96, bestPractices: 100, seo: 100 },
-  mobile: { performance: 77, accessibility: 100, bestPractices: 100, seo: 100 },
+  desktop: { performance: 96, accessibility: 100, bestPractices: 100, seo: 100 },
+  mobile: { performance: 94, accessibility: 100, bestPractices: 100, seo: 100 },
 };
