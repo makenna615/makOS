@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { cluesFor, puzzleNumber, score, wordFor, type Mark } from '../games/stackdleWords';
+import { StatsDialog, statsHost } from './GameStats';
 import type { AppProps } from './registry';
 
 const MAX_GUESSES = 6;
@@ -16,8 +18,10 @@ interface Stats {
   streak: number;
   bestStreak: number;
   lastPuzzle: number;
+  /** Wins by number of guesses (1 to 6), like Wordle's guess distribution. */
+  dist: number[];
 }
-const EMPTY_STATS: Stats = { played: 0, wins: 0, streak: 0, bestStreak: 0, lastPuzzle: 0 };
+const EMPTY_STATS: Stats = { played: 0, wins: 0, streak: 0, bestStreak: 0, lastPuzzle: 0, dist: [0, 0, 0, 0, 0, 0] };
 
 function readJson(key: string): unknown {
   try {
@@ -42,13 +46,34 @@ function readGuesses(puzzle: number): string[] {
 }
 function readStats(): Stats {
   const raw = readJson(STATS_KEY);
-  if (!raw || typeof raw !== 'object') return EMPTY_STATS;
-  const out = { ...EMPTY_STATS };
-  for (const key of Object.keys(EMPTY_STATS) as (keyof Stats)[]) {
+  if (!raw || typeof raw !== 'object') return { ...EMPTY_STATS, dist: [...EMPTY_STATS.dist] };
+  const out: Stats = { ...EMPTY_STATS, dist: [...EMPTY_STATS.dist] };
+  for (const key of ['played', 'wins', 'streak', 'bestStreak', 'lastPuzzle'] as const) {
     const v = (raw as Record<string, unknown>)[key];
     if (typeof v === 'number' && Number.isInteger(v) && v >= 0) out[key] = v;
   }
+  const dist = (raw as Record<string, unknown>).dist;
+  if (Array.isArray(dist) && dist.length === MAX_GUESSES && dist.every((n) => typeof n === 'number' && Number.isInteger(n) && n >= 0)) out.dist = dist as number[];
   return out;
+}
+
+/** Time until the next puzzle (local midnight), ticking every second while shown. */
+function NextWord() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const left = Math.max(0, Math.floor((midnight.getTime() - now) / 1000));
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const text = `${pad(Math.floor(left / 3600))}:${pad(Math.floor((left % 3600) / 60))}:${pad(left % 60)}`;
+  return (
+    <p className="st-next">
+      Next word in <strong>{text}</strong>
+    </p>
+  );
 }
 
 /** A daily tech word-guessing game. Wrong guesses unlock clues, some taken from Makenna's resume. */
@@ -61,7 +86,14 @@ export function Stackdle({ onOpenApp }: AppProps) {
   const [notice, setNotice] = useState('');
   const [stats, setStats] = useState<Stats>(readStats);
   const [copied, setCopied] = useState(false);
+  /** The Statistics box: where it opens (the window), or null when closed. */
+  const [statsHostEl, setStatsHostEl] = useState<HTMLElement | null>(null);
+  const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const statsButtonRef = useRef<HTMLButtonElement>(null);
+  const autoOpen = useRef(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => () => window.clearTimeout(autoOpen.current), []);
 
   const won = guesses.includes(answer);
   const done = won || guesses.length >= MAX_GUESSES;
@@ -110,15 +142,20 @@ export function Stackdle({ onOpenApp }: AppProps) {
       const prev = readStats();
       if (prev.lastPuzzle !== puzzle) {
         const streak = solved ? (prev.lastPuzzle === puzzle - 1 ? prev.streak + 1 : 1) : 0;
+        const dist = [...prev.dist];
+        if (solved) dist[next.length - 1] = (dist[next.length - 1] ?? 0) + 1;
         const updated: Stats = {
           played: prev.played + 1,
           wins: prev.wins + (solved ? 1 : 0),
           streak,
           bestStreak: Math.max(prev.bestStreak, streak),
           lastPuzzle: puzzle,
+          dist,
         };
         writeJson(STATS_KEY, updated);
         setStats(updated);
+        // Like Wordle, the statistics open by themselves once the tiles have flipped.
+        autoOpen.current = window.setTimeout(() => setStatsHostEl(statsHost(rootRef.current)), reducedMotion ? 300 : 1800);
       }
     }
   };
@@ -155,8 +192,20 @@ export function Stackdle({ onOpenApp }: AppProps) {
   });
 
   return (
-    <div className="app game stackdle">
+    <div className="app game stackdle" ref={rootRef}>
       <div className="sd-head">
+        <button
+          ref={statsButtonRef}
+          type="button"
+          className="sd-stats-button"
+          aria-label="Statistics"
+          aria-haspopup="dialog"
+          onClick={() => setStatsHostEl(statsHost(rootRef.current))}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+            <path d="M3 17V10h3v7zM8.5 17V4h3v13zM14 17V7.5h3V17z" fill="currentColor" />
+          </svg>
+        </button>
         <h3>Stackdle #{puzzle}</h3>
         <span>Guess today&apos;s 5-letter tech word in {MAX_GUESSES} tries</span>
       </div>
@@ -227,12 +276,14 @@ export function Stackdle({ onOpenApp }: AppProps) {
         <div className="sd-done">
           <p className="sd-result">{won ? `✓ Build passed in ${guesses.length}/${MAX_GUESSES}!` : `Build failed. The word was ${answer}.`}</p>
           <pre className="sd-share">{shareText}</pre>
-          <p className="sd-stats">
-            Played {stats.played} · Won {stats.wins} · Streak {stats.streak} · Best streak {stats.bestStreak}
-          </p>
-          <button type="button" className="btn btn-primary" onClick={share}>
-            {copied ? 'Copied!' : 'Copy result'}
-          </button>
+          <div className="sd-done-actions">
+            <button type="button" className="btn btn-primary" onClick={share}>
+              {copied ? 'Copied!' : 'Copy result'}
+            </button>
+            <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setStatsHostEl(statsHost(rootRef.current))}>
+              Statistics
+            </button>
+          </div>
           <p className="sd-next">A new word every day.</p>
         </div>
       ) : (
@@ -263,6 +314,48 @@ export function Stackdle({ onOpenApp }: AppProps) {
             </div>
           ))}
         </div>
+      )}
+
+      {statsHostEl && (
+        <StatsDialog
+          host={statsHostEl}
+          title="Stackdle Statistics"
+          icon="puzzle"
+          game="Stackdle"
+          tiles={[
+            { label: 'Played', value: String(stats.played) },
+            { label: 'Win %', value: `${stats.played ? Math.round((stats.wins / stats.played) * 100) : 0}%` },
+            { label: 'Current streak', value: String(stats.streak) },
+            { label: 'Max streak', value: String(stats.bestStreak) },
+          ]}
+          onReset={() => {
+            const cleared = { ...EMPTY_STATS, dist: [...EMPTY_STATS.dist] };
+            writeJson(STATS_KEY, cleared);
+            setStats(cleared);
+          }}
+          onClose={() => {
+            setStatsHostEl(null);
+            statsButtonRef.current?.focus();
+          }}
+        >
+          <div className="st-dist">
+            <p className="st-sub">Guess distribution</p>
+            {stats.dist.map((n, i) => {
+              const most = Math.max(1, ...stats.dist);
+              const today = done && won && guesses.length === i + 1;
+              return (
+                <div key={i} className="st-bar-row">
+                  <span>{i + 1}</span>
+                  <span className={`st-bar${today ? ' is-today' : ''}`} style={{ width: `${Math.max(8, (n / most) * 100)}%` }}>
+                    {n}
+                    {today && <span className="visually-hidden"> (today)</span>}
+                  </span>
+                </div>
+              );
+            })}
+            <NextWord />
+          </div>
+        </StatsDialog>
       )}
     </div>
   );

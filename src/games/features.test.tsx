@@ -66,7 +66,16 @@ describe('Stackdle window', () => {
     unmount();
     render(<Stackdle onOpenApp={() => {}} />);
     expect(screen.getByText(/Build passed in 1\/6/)).toBeInTheDocument(); // same day, still solved
-    expect(screen.getByText(/Played 1 · Won 1 · Streak 1/)).toBeInTheDocument();
+    // Statistics, like Wordle's: played, win %, streaks and a guess distribution with today's row marked.
+    await user.click(screen.getAllByRole('button', { name: 'Statistics' })[0]!);
+    const box = screen.getByRole('dialog', { name: 'Stackdle Statistics' });
+    expect(within(box).getByText('Played').previousSibling).toHaveTextContent('1');
+    expect(within(box).getByText('Win %').previousSibling).toHaveTextContent('100%');
+    expect(within(box).getByText('Max streak').previousSibling).toHaveTextContent('1');
+    expect(box.querySelector('.st-bar.is-today')).toHaveTextContent(/^1/);
+    expect(within(box).getByText(/Next word in/)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Stackdle Statistics' })).not.toBeInTheDocument();
   });
 
   it('ignores tampered saved data', () => {

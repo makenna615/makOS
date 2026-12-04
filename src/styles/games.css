@@ -1078,3 +1078,389 @@ button.tray-balloon-body:hover strong {
   padding: 18px;
   color: var(--text-muted);
 }
+
+/* ================= Game statistics (Solitaire, Spider, Bug Sweeper, Stackdle) ================= */
+/* Opens over the whole game window (or phone sheet), like a modal dialog. */
+.st-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  animation: fade-in 120ms ease both;
+}
+.st-dialog {
+  width: min(400px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-sunken);
+}
+.st-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.st-head h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: bold;
+}
+.st-x {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  padding: 0;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.st-body {
+  padding: 12px 14px 14px;
+}
+.st-tabs {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 12px;
+}
+.st-tabs button {
+  flex: 1;
+  min-height: 26px;
+  padding: 4px 6px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.st-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.st-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 2px;
+  text-align: center;
+}
+.st-tile strong {
+  font-size: 21px;
+  line-height: 1.15;
+}
+.st-tile span {
+  font-size: 11px;
+  opacity: 0.85;
+}
+.st-rows {
+  margin: 0 0 4px;
+}
+.st-rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--border);
+}
+.st-rows dd {
+  margin: 0;
+  font-weight: bold;
+  text-align: right;
+}
+.st-rows small,
+.st-best small {
+  display: block;
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.75;
+}
+.st-sub {
+  margin: 4px 0 6px !important;
+  font-weight: bold;
+}
+.st-best ol {
+  margin: 0;
+  padding-left: 22px;
+}
+.st-best li {
+  padding: 3px 0;
+}
+.st-best li strong {
+  margin-right: 8px;
+}
+.st-best li small {
+  display: inline;
+}
+.st-empty {
+  margin: 0 !important;
+  opacity: 0.75;
+}
+.st-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 3px 0;
+}
+.st-bar-row > span:first-child {
+  width: 10px;
+  font-weight: bold;
+}
+.st-bar {
+  display: block;
+  min-width: 22px;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  font-weight: bold;
+  text-align: right;
+  color: #fff;
+  background: #6b7385;
+}
+.st-bar.is-today {
+  background: #23853a;
+}
+.st-next {
+  margin: 10px 0 0 !important;
+  text-align: center;
+}
+.st-confirm p {
+  margin: 12px 0 0 !important;
+  font-weight: bold;
+}
+.st-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+@media (max-width: 420px) {
+  .st-tile strong {
+    font-size: 16px;
+  }
+}
+
+/* Retro: an XP dialog: blue title bar, beige body, tabbed pages, white boxes. */
+:root:not([data-theme='modern']):not([data-theme='future']) .st-dialog {
+  color: #000;
+  background: #ece9d8;
+  border: 1px solid #0831d9;
+  border-radius: 8px 8px 0 0;
+  box-shadow: 3px 4px 12px rgba(0, 0, 0, 0.35);
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-head {
+  padding: 4px 5px 4px 8px;
+  color: #fff;
+  background: linear-gradient(#0a5fe8, #0058ee 12%, #3d95ff 40%, #0453e0 85%, #003dd7);
+  border-radius: 7px 7px 0 0;
+  text-shadow: 1px 1px #0a246a;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-x {
+  color: #fff;
+  background: linear-gradient(#e2775c, #c6401f);
+  border: 1px solid #fff;
+  border-radius: 3px;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-tabs {
+  gap: 0;
+  border-bottom: 1px solid #919b9c;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-tabs button {
+  flex: 0 0 auto;
+  margin-bottom: -1px;
+  background: linear-gradient(#fff, #ecebe5);
+  border: 1px solid #919b9c;
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-tabs button[aria-selected='true'] {
+  padding-bottom: 6px;
+  background: #fcfcfe;
+  border-top: 2px solid #ffc83c;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-tile {
+  background: #fff;
+  border: 1px solid #d0d0bf;
+  border-radius: 3px;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-tile strong {
+  color: #0c3b9c;
+}
+:root:not([data-theme='modern']):not([data-theme='future']) .st-rows div {
+  border-color: #d0d0bf;
+}
+
+/* Modern: a macOS sheet: white, rounded, a segmented control, soft stat cards. */
+[data-theme='modern'] .st-dialog {
+  background: rgba(255, 255, 255, 0.98);
+  border-radius: 14px;
+  box-shadow:
+    0 18px 50px rgba(20, 30, 70, 0.25),
+    0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+[data-theme='modern'] .st-head {
+  padding: 10px 10px 0 14px;
+}
+[data-theme='modern'] .st-head .icon {
+  display: none;
+}
+[data-theme='modern'] .st-head h2 {
+  flex: 1;
+  font-size: 14px;
+  text-align: center;
+}
+[data-theme='modern'] .st-x {
+  margin-left: 0;
+  color: #6b7280;
+  background: rgba(118, 118, 128, 0.12);
+  border: 0;
+  border-radius: 50%;
+}
+[data-theme='modern'] .st-tabs {
+  padding: 2px;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 8px;
+}
+[data-theme='modern'] .st-tabs button {
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+[data-theme='modern'] .st-tabs button[aria-selected='true'] {
+  font-weight: 600;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+[data-theme='modern'] .st-tile {
+  background: #f4f5f9;
+  border-radius: 10px;
+}
+[data-theme='modern'] .st-tile strong {
+  font-weight: 600;
+}
+[data-theme='modern'] .st-rows div {
+  border-color: rgba(0, 0, 0, 0.07);
+}
+[data-theme='modern'] .st-bar {
+  color: #1c2433;
+  background: #c7cbd6;
+  border-radius: 4px;
+}
+[data-theme='modern'] .st-bar.is-today {
+  color: #fff;
+  background: #1f8a3c;
+}
+
+/* Future: a HUD panel: dark glass, neon edges, monospace numbers. */
+[data-theme='future'] .st-dialog {
+  color: #d8f3ff;
+  background: rgba(3, 12, 28, 0.97);
+  border: 1px solid var(--neon-dim);
+  box-shadow: 0 0 26px rgba(0, 190, 255, 0.22);
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+}
+[data-theme='future'] .st-head {
+  padding: 7px 10px 7px 12px;
+  background: linear-gradient(90deg, rgba(111, 227, 255, 0.16), transparent);
+  border-bottom: 1px solid var(--magenta);
+}
+[data-theme='future'] .st-head h2 {
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+[data-theme='future'] .st-x {
+  color: #6fe3ff;
+  background: none;
+  border: 1px solid var(--neon-dim);
+}
+[data-theme='future'] .st-tabs button {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: none;
+  border: 1px solid var(--neon-dim);
+}
+[data-theme='future'] .st-tabs button[aria-selected='true'] {
+  color: #02121c;
+  background: #6fe3ff;
+  box-shadow: 0 0 10px rgba(111, 227, 255, 0.6);
+}
+[data-theme='future'] .st-tile {
+  background: rgba(111, 227, 255, 0.06);
+  border: 1px solid var(--neon-dim);
+}
+[data-theme='future'] .st-tile strong {
+  font-family: var(--font-mono);
+  color: #6fe3ff;
+  text-shadow: 0 0 8px rgba(111, 227, 255, 0.6);
+}
+[data-theme='future'] .st-rows div {
+  border-color: rgba(111, 227, 255, 0.18);
+}
+[data-theme='future'] .st-rows dd,
+[data-theme='future'] .st-best li strong {
+  font-family: var(--font-mono);
+  color: #6fe3ff;
+}
+[data-theme='future'] .st-bar {
+  font-family: var(--font-mono);
+  color: #d8f3ff;
+  background: #24405c;
+}
+[data-theme='future'] .st-bar.is-today {
+  color: #12001a;
+  background: #ff4fd8;
+  box-shadow: 0 0 10px rgba(255, 79, 216, 0.6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .st-overlay {
+    animation: none;
+  }
+}
+
+/* Stackdle: the Statistics (bar chart) button in the header, and the buttons under a finished game. */
+.sd-head {
+  position: relative;
+  padding: 0 38px; /* room for the Statistics button, keeping the title centered */
+  box-sizing: border-box;
+}
+.sd-stats-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.sd-stats-button:hover {
+  background: var(--sky-100);
+}
+.sd-stats-button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+[data-theme='future'] .sd-stats-button {
+  color: #6fe3ff;
+  border-color: var(--neon-dim);
+  border-radius: 0;
+}
+[data-theme='future'] .sd-stats-button:hover {
+  background: rgba(111, 227, 255, 0.12);
+}
+.sd-done-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}

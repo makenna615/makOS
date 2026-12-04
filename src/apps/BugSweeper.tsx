@@ -1,26 +1,40 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { LEVELS, flagsPlaced, newBoard, reveal, toggleFlag, type Cell, type Level } from '../games/bugSweeper';
+import { dateText, readStats, recordGame, resetStats, writeStats } from '../games/stats';
+import { StatsDialog, standardTiles, statsHost, timeText } from './GameStats';
 
-const BEST_KEY = 'makos:bug-sweeper-best';
+/** Where best times were kept before Statistics; carried over once (they have no date). */
+const LEGACY_BEST_KEY = 'makos:bug-sweeper-best';
 const LONG_PRESS_MS = 450;
 
 type Best = Partial<Record<Level, number>>;
+const LEVEL_IDS = Object.keys(LEVELS) as Level[];
 
+/** Best time per level, from Statistics (after carrying over any best times saved before it existed). */
 function readBest(): Best {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(BEST_KEY) ?? '{}');
-    const best: Best = {};
-    if (parsed && typeof parsed === 'object') {
-      for (const level of Object.keys(LEVELS) as Level[]) {
-        const value = (parsed as Record<string, unknown>)[level];
-        if (typeof value === 'number' && Number.isFinite(value) && value > 0) best[level] = Math.round(value);
+    const legacy: unknown = JSON.parse(localStorage.getItem(LEGACY_BEST_KEY) ?? '{}');
+    if (legacy && typeof legacy === 'object') {
+      for (const level of LEVEL_IDS) {
+        const value = (legacy as Record<string, unknown>)[level];
+        const stats = readStats(`bug-sweeper:${level}`);
+        if (typeof value === 'number' && Number.isFinite(value) && value > 0 && !stats.bestTimes.length) {
+          const best = { value: Math.round(value), date: '' };
+          writeStats(`bug-sweeper:${level}`, { ...stats, bestTimes: [best], fastest: best });
+        }
       }
+      localStorage.removeItem(LEGACY_BEST_KEY);
     }
-    return best;
   } catch {
-    return {};
+    /* nothing to carry over */
   }
+  const best: Best = {};
+  for (const level of LEVEL_IDS) {
+    const time = readStats(`bug-sweeper:${level}`).bestTimes[0]?.value;
+    if (time) best[level] = time;
+  }
+  return best;
 }
 
 function cellLabel(cell: Cell, row: number, col: number) {
@@ -39,6 +53,9 @@ export function BugSweeper() {
   const [best, setBest] = useState<Best>(readBest);
   // Tap-to-flag mode: the easy way to set breakpoints on a touch screen.
   const [flagMode, setFlagMode] = useState(false);
+  const [stats, setStats] = useState<{ host: HTMLElement; level: Level; version: number } | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const statsButtonRef = useRef<HTMLButtonElement>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const longPress = useRef<{ timer: number; fired: boolean } | null>(null);
 
@@ -49,19 +66,25 @@ export function BugSweeper() {
     return () => window.clearInterval(timer);
   }, [playing]);
 
+  // Statistics: a game counts from the first opened line. Hitting a bug is a loss, and so is starting over or
+  // closing the window mid-game (like Windows).
   const recordWin = () => {
-    const time = Math.max(1, seconds);
-    if (best[level] !== undefined && best[level]! <= time) return;
-    const next = { ...best, [level]: time };
-    setBest(next);
-    try {
-      localStorage.setItem(BEST_KEY, JSON.stringify(next));
-    } catch {
-      /* not saved, still shown this session */
-    }
+    const s = recordGame(`bug-sweeper:${level}`, { won: true, seconds: Math.max(1, seconds) });
+    setBest((b) => ({ ...b, [level]: s.bestTimes[0]?.value }));
   };
+  const unfinished = useRef<Level | null>(null);
+  useEffect(() => {
+    unfinished.current = playing ? level : null;
+  }, [playing, level]);
+  useEffect(() => {
+    const pending = unfinished;
+    return () => {
+      if (pending.current) recordGame(`bug-sweeper:${pending.current}`, { won: false });
+    };
+  }, []);
 
   const restart = (nextLevel: Level = level) => {
+    if (playing) recordGame(`bug-sweeper:${level}`, { won: false });
     setLevel(nextLevel);
     setBoard(newBoard(nextLevel));
     setSeconds(0);
@@ -71,6 +94,7 @@ export function BugSweeper() {
   const open = (i: number) => {
     const next = reveal(board, i);
     if (next.status === 'won' && board.status !== 'won') recordWin();
+    if (next.status === 'lost' && board.status !== 'lost') recordGame(`bug-sweeper:${level}`, { won: false });
     setBoard(next);
   };
   const flag = (i: number) => setBoard((b) => toggleFlag(b, i));
@@ -137,7 +161,7 @@ export function BugSweeper() {
   const resetLabel = board.status === 'won' ? 'git push' : board.status === 'lost' ? 'git revert' : 'git reset';
 
   return (
-    <div className="app game bug-sweeper" style={{ '--bs-cols': board.width } as CSSProperties}>
+    <div className="app game bug-sweeper" ref={rootRef} style={{ '--bs-cols': board.width } as CSSProperties}>
       <div className="bs-levels" role="group" aria-label="Difficulty">
         {(Object.keys(LEVELS) as Level[]).map((l) => (
           <button
@@ -153,7 +177,16 @@ export function BugSweeper() {
         <button type="button" className="btn btn-small bs-flag-mode" aria-pressed={flagMode} onClick={() => setFlagMode((m) => !m)}>
           🚩 Flag mode
         </button>
-        <span className="bs-best">{best[level] ? `Best: ${best[level]}s` : 'No best time yet'}</span>
+        <button
+          ref={statsButtonRef}
+          type="button"
+          className="btn btn-small"
+          aria-haspopup="dialog"
+          onClick={() => setStats({ host: statsHost(rootRef.current), level, version: 0 })}
+        >
+          Statistics
+        </button>
+        <span className="bs-best">{best[level] ? `Best: ${timeText(best[level])}` : 'No best time yet'}</span>
       </div>
 
       <div className="bs-bar">
@@ -208,6 +241,49 @@ export function BugSweeper() {
       <p className="bs-msg" role="status">
         {message}
       </p>
+
+      {stats &&
+        (() => {
+          const s = readStats(`bug-sweeper:${stats.level}`);
+          return (
+            <StatsDialog
+              key={stats.version}
+              host={stats.host}
+              title="Bug Sweeper Statistics"
+              icon="bug"
+              game="Bug Sweeper"
+              tabs={LEVEL_IDS.map((l) => ({ id: l, label: LEVELS[l].label }))}
+              tab={stats.level}
+              onTab={(id) => setStats({ ...stats, level: id as Level })}
+              tiles={standardTiles(s)}
+              onReset={() => {
+                resetStats('bug-sweeper');
+                setBest({});
+                setStats({ ...stats, version: stats.version + 1 });
+              }}
+              onClose={() => {
+                setStats(null);
+                statsButtonRef.current?.focus();
+              }}
+            >
+              <div className="st-best">
+                <p className="st-sub">Best times</p>
+                {s.bestTimes.length ? (
+                  <ol>
+                    {s.bestTimes.map((b, i) => (
+                      <li key={i}>
+                        <strong>{timeText(b.value)}</strong>
+                        {b.date && <small>{dateText(b.date)}</small>}
+                      </li>
+                    ))}
+                  </ol>
+                ) : (
+                  <p className="st-empty">No wins yet on this level.</p>
+                )}
+              </div>
+            </StatsDialog>
+          );
+        })()}
     </div>
   );
 }

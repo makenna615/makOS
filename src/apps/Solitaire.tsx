@@ -25,6 +25,8 @@ import {
 } from '../games/solitaire';
 import { CARD_BACKS, DEFAULT_BACK, cardBackImage, isCardBackId, type CardBackId } from '../games/solitaireBacks';
 import { startCelebration } from '../games/solitaireCelebration';
+import { readStats, recordGame, resetStats } from '../games/stats';
+import { StatsDialog, bestRow, standardTiles, statsHost, timeText } from './GameStats';
 
 // ---------- Saved options ----------
 const PREFS_KEY = 'makos:solitaire';
@@ -100,6 +102,8 @@ export function Solitaire() {
   const [deckOpen, setDeckOpen] = useState(false);
   const [announce, setAnnounce] = useState('');
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** Game › Statistics…: where the box opens (the window), the tab shown, and a counter to redraw after Reset. */
+  const [stats, setStats] = useState<{ host: HTMLElement; draw: DrawMode; version: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -116,7 +120,10 @@ export function Solitaire() {
     return () => window.clearInterval(timer);
   }, [started, won]);
 
+  // Like Windows, a game counts once you've made a move; leaving it unfinished (a new deal) counts as a loss.
+  const inProgress = started && phase === 'play';
   const newGame = useCallback((next: Prefs = prefs) => {
+    if (inProgress) recordGame(`solitaire:${game.draw}`, { won: false });
     setGame(deal(next.draw, next.scoring));
     setHistory([]);
     setSelected(null);
@@ -125,15 +132,32 @@ export function Solitaire() {
     setBonus(0);
     setPhase('play');
     setAnnounce('New game dealt.');
-  }, [prefs]);
+  }, [prefs, inProgress, game.draw]);
+
+  // ...and so does closing the window mid-game.
+  const unfinished = useRef<DrawMode | null>(null);
+  useEffect(() => {
+    unfinished.current = inProgress ? game.draw : null;
+  }, [inProgress, game.draw]);
+  useEffect(() => {
+    const pending = unfinished;
+    return () => {
+      if (pending.current) recordGame(`solitaire:${pending.current}`, { won: false });
+    };
+  }, []);
 
   const win = useCallback(
-    (extra: number) => {
+    (state: GameState, extra: number) => {
+      if (phase === 'play') {
+        // High scores come from Standard scoring; times from timed games.
+        const score = state.scoring === 'standard' ? (displayScore(state, seconds, prefs.timed, bonus + extra) ?? undefined) : undefined;
+        recordGame(`solitaire:${state.draw}`, { won: true, score, seconds: prefs.timed ? Math.max(1, seconds) : undefined });
+      }
       setBonus((b) => b + extra);
       setPhase(reducedMotion ? 'ask' : 'celebrate');
       setAnnounce(`You won!${extra ? ` Bonus: ${extra}.` : ''}`);
     },
-    [reducedMotion],
+    [reducedMotion, phase, seconds, prefs.timed, bonus],
   );
 
   /** Applies a new state (if the move was allowed), with undo, the timer and win detection. */
@@ -144,7 +168,7 @@ export function Solitaire() {
     setSelected(null);
     if (!started) setStarted(true);
     if (message) setAnnounce(message);
-    if (isWon(next)) win(winBonus(next, seconds, prefs.timed));
+    if (isWon(next)) win(next, winBonus(next, seconds, prefs.timed));
     return true;
   };
 
@@ -293,6 +317,16 @@ export function Solitaire() {
   }, [phase]);
 
   // ---------- Keyboard ----------
+  // ---------- Statistics (Game › Statistics…, F4) ----------
+  const openStats = () => {
+    setMenuOpen(false);
+    setStats({ host: statsHost(rootRef.current), draw: game.draw, version: 0 });
+  };
+  const closeStats = () => {
+    setStats(null);
+    menuButtonRef.current?.focus();
+  };
+
   // Game-wide shortcuts work whenever the Solitaire window is active, even if focus is on its title bar
   // (not just on a card), like the classic game.
   const onShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
@@ -300,16 +334,19 @@ export function Solitaire() {
     const container = root?.closest('.window, .mobile-sheet') ?? root;
     const active = document.activeElement;
     if (!root || !container || !active || !(container === active || container.contains(active))) return;
-    if (deckOpen) return; // the Deck… dialog has its own keys
+    if (deckOpen || stats) return; // the Deck… and Statistics boxes have their own keys
     // Easter egg (as in the classic game): timed game, Standard scoring, over 30 seconds in.
     if (event.altKey && event.shiftKey && event.code === 'Digit2') {
       event.preventDefault();
       if (prefs.timed && game.scoring === 'standard' && seconds > 30 && phase !== 'celebrate') {
-        win(winBonus(game, seconds, true));
+        win(game, winBonus(game, seconds, true));
       }
     } else if (event.key === 'F2') {
       event.preventDefault();
       newGame();
+    } else if (event.key === 'F4') {
+      event.preventDefault();
+      openStats();
     } else if ((event.ctrlKey || event.metaKey) && !event.altKey && (event.key === 'z' || event.key === 'Z')) {
       event.preventDefault();
       undo();
@@ -428,6 +465,7 @@ export function Solitaire() {
               setMenuOpen(false);
               setDeckOpen(true);
             }}
+            onStats={openStats}
             onChange={changePrefs}
             onClose={() => {
               setMenuOpen(false);
@@ -556,6 +594,32 @@ export function Solitaire() {
           </GameMessage>
         )}
         {deckOpen && <DeckDialog current={prefs.back} onClose={closeDeck} />}
+        {stats &&
+          (() => {
+            const s = readStats(`solitaire:${stats.draw}`);
+            return (
+              <StatsDialog
+                key={stats.version}
+                host={stats.host}
+                title="Solitaire Statistics"
+                icon="cards"
+                game="Solitaire"
+                tabs={[
+                  { id: '1', label: 'Draw One' },
+                  { id: '3', label: 'Draw Three' },
+                ]}
+                tab={String(stats.draw)}
+                onTab={(id) => setStats({ ...stats, draw: id === '3' ? 3 : 1 })}
+                tiles={standardTiles(s)}
+                rows={[{ label: 'Games won', value: s.won.toLocaleString() }, bestRow('High score', s.highScore), bestRow('Fastest win', s.fastest, timeText)]}
+                onReset={() => {
+                  resetStats('solitaire');
+                  setStats({ ...stats, version: stats.version + 1 });
+                }}
+                onClose={closeStats}
+              />
+            );
+          })()}
       </div>
 
       <p className="sol-status">
@@ -601,12 +665,13 @@ interface GameMenuProps {
   onDeal: () => void;
   onUndo: () => void;
   onDeck: () => void;
+  onStats: () => void;
   onChange: (patch: Partial<Prefs>) => void;
   onClose: () => void;
 }
 
 /** The Game menu. */
-function GameMenu({ prefs, canUndo, onDeal, onUndo, onDeck, onChange, onClose }: GameMenuProps) {
+function GameMenu({ prefs, canUndo, onDeal, onUndo, onDeck, onStats, onChange, onClose }: GameMenuProps) {
   return (
     <GameMenuList label="Game" onClose={onClose}>
       <MenuItem shortcut="F2" onClick={onDeal}>
@@ -614,6 +679,9 @@ function GameMenu({ prefs, canUndo, onDeal, onUndo, onDeck, onChange, onClose }:
       </MenuItem>
       <MenuItem shortcut="Ctrl+Z" disabled={!canUndo} onClick={onUndo}>
         Undo
+      </MenuItem>
+      <MenuItem popup shortcut="F4" onClick={onStats}>
+        Statistics…
       </MenuItem>
       <MenuItem popup onClick={onDeck}>
         Deck…

@@ -23,6 +23,8 @@ import {
   type SpiderSuits,
 } from '../games/spider';
 import { startFireworks } from '../games/fireworks';
+import { readStats, recordGame, resetStats } from '../games/stats';
+import { StatsDialog, bestRow, standardTiles, statsHost } from './GameStats';
 import { CardBack, CardFace, DeckDialog, GameMenuList, GameMessage, MenuItem, MenuRadio, MenuSeparator, moveFocus, usesSmallCards } from './cards';
 
 // ---------- Saved options and game ----------
@@ -191,6 +193,8 @@ export function Spider() {
   const [drag, setDrag] = useState<Drag | null>(null);
   const [flights, setFlights] = useState<Flight[]>([]);
   const [fit, setFit] = useState({ avail: 0, cw: 0 });
+  /** Game › Statistics…: where the box opens (the window), the tab shown, and a counter to redraw after Reset. */
+  const [stats, setStats] = useState<{ host: HTMLElement; suits: SpiderSuits; version: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLDivElement>(null);
@@ -296,8 +300,13 @@ export function Spider() {
   }, [flights]);
 
   // ---------- Game flow ----------
+  // Like Windows, a game counts once you've made a move. The game in progress is saved, so closing the window
+  // doesn't count; dealing a new game over it counts as a loss.
+  const inProgress = game.moves > 0 && phase === 'play';
   const newGame = useCallback(
-    (suits: SpiderSuits = prefs.suits) => {
+    // A new deal keeps the current game's difficulty (the one checked in the Game menu).
+    (suits: SpiderSuits = game.suits) => {
+      if (inProgress) recordGame(`spider:${game.suits}`, { won: false });
       const next = dealSpider(suits);
       const from = (stockRef.current ?? bottomRef.current)?.getBoundingClientRect();
       if (from) dealFrom.current = { ids: openingOrder(next), from, stagger: 7 };
@@ -311,7 +320,7 @@ export function Spider() {
       setNoDeal(false);
       setAnnounce(`New game dealt: ${SUIT_LABEL[suits].toLowerCase()}.`);
     },
-    [prefs.suits],
+    [inProgress, game.suits],
   );
 
   /** Applies a move or deal, with undo, completed runs and the win. */
@@ -331,6 +340,7 @@ export function Spider() {
     const done = completed.length ? ` Completed a run of ${completed[0]!.cards[0]!.suit}! +100.` : '';
     setAnnounce(`${message}${done}`);
     if (isSpiderWon(next)) {
+      recordGame(`spider:${next.suits}`, { won: true, score: next.score, moves: next.moves });
       setPhase(animate ? 'celebrate' : 'ask');
       setAnnounce(`You won, with a score of ${next.score.toLocaleString()} in ${next.moves} moves!`);
     }
@@ -524,6 +534,16 @@ export function Spider() {
     };
   }, [phase]);
 
+  // ---------- Statistics (Game › Statistics…, F4) ----------
+  const openStats = () => {
+    setMenuOpen(false);
+    setStats({ host: statsHost(rootRef.current), suits: game.suits, version: 0 });
+  };
+  const closeStats = () => {
+    setStats(null);
+    menuButtonRef.current?.focus();
+  };
+
   // ---------- Keyboard ----------
   // Shortcuts work whenever the Spider window is active, like the classic game: F2 new game, Ctrl+Z undo,
   // D deal a row, M show a move.
@@ -532,11 +552,14 @@ export function Spider() {
     const container = root?.closest('.window, .mobile-sheet') ?? root;
     const active = document.activeElement;
     if (!root || !container || !active || !(container === active || container.contains(active))) return;
-    if (deckOpen || noDeal || menuOpen || event.altKey) return;
+    if (deckOpen || noDeal || menuOpen || stats || event.altKey) return;
     const ctrl = event.ctrlKey || event.metaKey;
     if (event.key === 'F2') {
       event.preventDefault();
       newGame();
+    } else if (event.key === 'F4') {
+      event.preventDefault();
+      openStats();
     } else if (ctrl && (event.key === 'z' || event.key === 'Z')) {
       event.preventDefault();
       undo();
@@ -631,6 +654,9 @@ export function Spider() {
               showMove();
             }}>
               Show a move
+            </MenuItem>
+            <MenuItem popup shortcut="F4" onClick={openStats}>
+              Statistics…
             </MenuItem>
             <MenuItem popup onClick={() => {
               setMenuOpen(false);
@@ -770,6 +796,33 @@ export function Spider() {
           </GameMessage>
         )}
         {deckOpen && <DeckDialog current={prefs.back} onClose={closeDeck} />}
+        {stats &&
+          (() => {
+            const s = readStats(`spider:${stats.suits}`);
+            return (
+              <StatsDialog
+                key={stats.version}
+                host={stats.host}
+                title="Spider Statistics"
+                icon="spider"
+                game="Spider"
+                tabs={[
+                  { id: '1', label: 'One suit' },
+                  { id: '2', label: 'Two suits' },
+                  { id: '4', label: 'Four suits' },
+                ]}
+                tab={String(stats.suits)}
+                onTab={(id) => setStats({ ...stats, suits: id === '4' ? 4 : id === '2' ? 2 : 1 })}
+                tiles={standardTiles(s)}
+                rows={[{ label: 'Games won', value: s.won.toLocaleString() }, bestRow('High score', s.highScore), bestRow('Fewest moves', s.fewestMoves)]}
+                onReset={() => {
+                  resetStats('spider');
+                  setStats({ ...stats, version: stats.version + 1 });
+                }}
+                onClose={closeStats}
+              />
+            );
+          })()}
       </div>
 
       <p className="sol-status">

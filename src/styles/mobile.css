@@ -107,6 +107,7 @@
   outline-color: #fff;
 }
 .mobile-sheet {
+  position: relative; /* dialogs such as a game's Statistics box cover the sheet */
   flex: 1;
   display: flex;
   flex-direction: column;
