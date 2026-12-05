@@ -1,7 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FocusEvent, KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent as ReactPointerEvent } from 'react';
+import { unlock } from '../achievements/achievements';
 import { APPS, DESKTOP_APPS, type AppId } from '../data/apps';
+import { THEME_REQUEST_EVENT } from '../events';
 import { openApp } from '../store/actions';
+import { onDemand } from '../onDemand';
+import type { DesktopMenuActions, MenuTarget } from './DesktopMenu';
+import { LoadBoundary } from './LoadBoundary';
+import { MAX_NOTES, NOTE_W, addNote, getNotes } from './stickyNotesStore';
 import {
   CELL_H,
   CELL_W,
@@ -18,6 +24,15 @@ import {
   type Layout,
 } from './desktopLayout';
 import { Icon } from './Icons';
+
+// The right-click menu and an icon's Properties box: downloaded the first time they're needed (and preloaded once
+// the desktop is idle, so the first right-click is instant).
+const desktopMenu = onDemand<Parameters<typeof import('./DesktopMenu').DesktopMenu>[0]>(() => import('./DesktopMenu').then((m) => ({ default: m.DesktopMenu })));
+const DesktopMenu = desktopMenu.Component;
+const iconProperties = onDemand<Parameters<typeof import('./DesktopMenu').IconProperties>[0]>(() =>
+  import('./DesktopMenu').then((m) => ({ default: m.IconProperties })),
+);
+const IconProperties = iconProperties.Component;
 
 /** How far (px) the pointer must move before a press on an icon becomes a drag. */
 const DRAG_START_PX = 5;
@@ -37,8 +52,13 @@ interface Lasso {
  * - One Tab stop for the group (roving tabindex); arrow keys move in reading order; Enter or
  *   double-click opens; Ctrl+A selects all; Escape clears the selection.
  */
-export function Desktop() {
+export function Desktop({ onSearch }: { onSearch: () => void }) {
   const listRef = useRef<HTMLUListElement>(null);
+  /** The right-click menu: where it opened and for what; the element to give focus back to when it closes. */
+  const [menu, setMenu] = useState<{ x: number; y: number; target: MenuTarget } | null>(null);
+  const menuOpener = useRef<HTMLElement | null>(null);
+  const [properties, setProperties] = useState<AppId | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const refs = useRef(new Map<AppId, HTMLButtonElement>());
   const [grid, setGrid] = useState<GridSize>(() =>
     gridFor(typeof window === 'undefined' ? 1280 : window.innerWidth, typeof window === 'undefined' ? 760 : window.innerHeight - 40),
@@ -53,6 +73,11 @@ export function Desktop() {
 
   const layout = useMemo(() => layoutIcons(DESKTOP_APPS, saved, grid), [saved, grid]);
   const order = useMemo(() => readingOrder(layout), [layout]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(desktopMenu.preload, 4000);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   // Fit the grid to the desktop's size.
   useEffect(() => {
@@ -83,6 +108,51 @@ export function Desktop() {
     if (!next) return;
     setSaved(next);
     saveLayout(next);
+    unlock('interior-decorator');
+  };
+
+  // ---------- Right-click menu ----------
+  const openMenu = (x: number, y: number, target: MenuTarget, opener: HTMLElement | null) => {
+    menuOpener.current = opener ?? (document.activeElement as HTMLElement | null);
+    if (target.kind === 'icon') {
+      setFocusId(target.id);
+      if (!selection.includes(target.id)) setSelection([target.id]);
+    }
+    setMenu({ x, y, target });
+  };
+  const onContextMenu = (event: MouseEvent<HTMLUListElement>) => {
+    const icon = (event.target as HTMLElement).closest<HTMLElement>('.desktop-icon');
+    const id = icon?.dataset.app as AppId | undefined;
+    if (icon && !(id && id in APPS)) return;
+    event.preventDefault();
+    openMenu(event.clientX, event.clientY, id ? { kind: 'icon', id } : { kind: 'desktop' }, icon);
+  };
+  const closeMenu = (returnFocus: boolean) => {
+    setMenu(null);
+    if (returnFocus) menuOpener.current?.focus();
+  };
+  const menuActions: DesktopMenuActions = {
+    arrange: (by) => {
+      const ids = by === 'name' ? [...DESKTOP_APPS].sort((a, b) => APPS[a].label.localeCompare(APPS[b].label)) : DESKTOP_APPS;
+      const next = layoutIcons(ids, {}, grid);
+      setSaved(next);
+      saveLayout(next);
+    },
+    refresh: () => {
+      // Like the old habit: the icons blink, and nothing else changes.
+      setRefreshing(true);
+      window.setTimeout(() => setRefreshing(false), 320);
+    },
+    newNote: () => {
+      const box = listRef.current?.getBoundingClientRect();
+      if (!box || !menu) return;
+      addNote(Math.min(menu.x - box.left, box.width - NOTE_W), menu.y - box.top);
+    },
+    canAddNote: getNotes().length < MAX_NOTES,
+    setTheme: (id) => window.dispatchEvent(new CustomEvent(THEME_REQUEST_EVENT, { detail: id })),
+    search: onSearch,
+    open: (id) => openApp(id, menuOpener.current),
+    iconProperties: (id) => setProperties(id),
   };
 
   // Keyboard focus leaving the icons (Tab, or a window opening) clears the selection.
@@ -97,6 +167,12 @@ export function Desktop() {
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, id: AppId) => {
+    if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
+      event.preventDefault();
+      const r = event.currentTarget.getBoundingClientRect();
+      openMenu(r.left + r.width / 2, r.top + r.height / 2, { kind: 'icon', id }, event.currentTarget);
+      return;
+    }
     const index = order.indexOf(id);
     const ctrl = event.ctrlKey || event.metaKey;
     if (ctrl && event.key.startsWith('Arrow')) {
@@ -228,10 +304,11 @@ export function Desktop() {
       {/* The pointer handler on the list is for drawing a selection box on empty desktop; keyboard users select with the icons' own keys. */}
       <ul
         ref={listRef}
-        className="desktop-icons"
+        className={`desktop-icons${refreshing ? ' is-refreshing' : ''}`}
         aria-label="Desktop"
         onBlur={onBlur}
         onPointerDown={onListPointerDown}
+        onContextMenu={onContextMenu}
       >
         {order.map((id) => {
           const app = APPS[id];
@@ -255,6 +332,7 @@ export function Desktop() {
                   else refs.current.delete(id);
                 }}
                 className={`desktop-icon${selected ? ' is-selected' : ''}`}
+                data-app={id}
                 tabIndex={focusId === id ? 0 : -1}
                 aria-describedby={`desc-${id}`}
                 onPointerDown={(e) => onIconPointerDown(e, id)}
@@ -274,12 +352,26 @@ export function Desktop() {
                 <span className="desktop-icon-label">{app.label}</span>
               </button>
               <span id={`desc-${id}`} className="visually-hidden">
-                {app.description}. Press Enter to open, Ctrl+Arrow to move.
+                {app.description}. Press Enter to open, Ctrl+Arrow to move, Shift+F10 for more.
               </span>
             </li>
           );
         })}
       </ul>
+      <LoadBoundary fallback={null}>
+        <Suspense fallback={null}>
+          {menu && <DesktopMenu x={menu.x} y={menu.y} target={menu.target} actions={menuActions} onClose={closeMenu} />}
+          {properties && (
+            <IconProperties
+              id={properties}
+              onClose={() => {
+                setProperties(null);
+                refs.current.get(properties)?.focus();
+              }}
+            />
+          )}
+        </Suspense>
+      </LoadBoundary>
       {lasso && (
         <div
           className="desktop-lasso"

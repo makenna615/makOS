@@ -7,9 +7,13 @@ export interface TabDef {
   content: ReactNode;
 }
 
-/** WAI-ARIA tabs with automatic activation (arrow keys switch tabs). */
-export function Tabs({ tabs, label }: { tabs: TabDef[]; label: string }) {
-  const [active, setActive] = useState(tabs[0]?.id);
+/** WAI-ARIA tabs with automatic activation (arrow keys switch tabs). onChange hears each tab that's shown. */
+export function Tabs({ tabs, label, onChange }: { tabs: TabDef[]; label: string; onChange?: (id: string) => void }) {
+  const [active, setActiveState] = useState(tabs[0]?.id);
+  const setActive = (id: string) => {
+    setActiveState(id);
+    onChange?.(id);
+  };
   const baseId = useId();
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 

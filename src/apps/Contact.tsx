@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { unlock } from '../achievements/achievements';
 import type { FormEvent } from 'react';
 import { LINKS } from '../data/apps';
 
 /** Static site, so the "send" form just builds a mailto: link. No backend, no tracking. */
 export function Contact() {
   const [status, setStatus] = useState('');
+  useEffect(() => unlock('hello-world'), []);
 
   const copyEmail = async () => {
     try {

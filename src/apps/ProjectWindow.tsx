@@ -1,8 +1,15 @@
+import { useEffect } from 'react';
+import { noteProject, noteProjectTab } from '../achievements/achievements';
 import { Tabs } from '../components/Tabs';
 import { PROJECTS, type Project } from '../data/projects';
 
 export function ProjectWindow({ projectId }: { projectId: Project['id'] }) {
   const p = PROJECTS[projectId];
+  // Achievements: Portfolio Review (both projects) and Full Stack (every tab). The first tab shows on opening.
+  useEffect(() => {
+    noteProject(projectId);
+    noteProjectTab(projectId, 'overview');
+  }, [projectId]);
 
   return (
     <div className="app project">
@@ -14,6 +21,7 @@ export function ProjectWindow({ projectId }: { projectId: Project['id'] }) {
 
       <Tabs
         label={`${p.name} details`}
+        onChange={(tab) => noteProjectTab(projectId, tab)}
         tabs={[
           {
             id: 'overview',

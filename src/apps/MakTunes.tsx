@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useReducer, useRef, useState } from 'react';
 import type { ChangeEvent, ReactNode } from 'react';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
+import { unlock } from '../achievements/achievements';
 import { setNowPlaying } from '../music/nowPlaying';
 import { Player } from '../music/player';
 import { TRACKS, trackLength } from '../music/tracks';
@@ -133,6 +134,7 @@ export function MakTunes() {
     const ok = fn();
     if (ok === false) setUnsupported(true);
     else setStarted(true);
+    if (player.playing) unlock('dj');
     setElapsed(player.elapsed());
   };
   const togglePlay = () => play(() => player.toggle());

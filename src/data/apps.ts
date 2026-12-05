@@ -16,9 +16,10 @@ export type AppId =
   | 'solitaire'
   | 'spider'
   | 'maktunes'
-  | 'system';
+  | 'system'
+  | 'achievements';
 
-export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'spider' | 'music' | 'logo';
+export type IconName = 'about' | 'resume' | 'projects' | 'contact' | 'football' | 'perfume' | 'games' | 'bug' | 'puzzle' | 'terminal' | 'cards' | 'spider' | 'music' | 'trophy' | 'logo';
 
 export interface AppMeta {
   id: AppId;
@@ -119,6 +120,14 @@ export const APPS: Record<AppId, AppMeta> = {
     description: 'Ask makOS about me from the command line',
     defaultSize: { width: 640, height: 420 },
   },
+  achievements: {
+    id: 'achievements',
+    title: 'Achievements',
+    label: 'Achievements',
+    icon: 'trophy',
+    description: 'Goals for exploring makOS and playing its games',
+    defaultSize: { width: 520, height: 600 },
+  },
   system: {
     id: 'system',
     title: 'About makOS',
@@ -149,7 +158,7 @@ export const APPS: Record<AppId, AppMeta> = {
 export const DESKTOP_APPS: AppId[] = ['about', 'resume', 'projects', 'contact', 'fourth-down', 'perfumes', 'games', 'terminal', 'maktunes'];
 
 /** System windows: not on the desktop, but in the Start menu, search and the terminal. */
-export const SYSTEM_APPS: AppId[] = ['system'];
+export const SYSTEM_APPS: AppId[] = ['system', 'achievements'];
 
 /** Apps inside the Games folder. */
 export const GAME_APPS: AppId[] = ['solitaire', 'spider', 'bug-sweeper', 'stackdle'];

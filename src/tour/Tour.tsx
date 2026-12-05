@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { Icon } from '../components/Icons';
 import type { AppId } from '../data/apps';
 import { windowElementId } from '../store/actions';
+import { unlock } from '../achievements/achievements';
 import { endTour, getTourPhase, markTourOffered, startTour, subscribeTour } from './tourState';
 
 interface Step {
@@ -63,6 +64,13 @@ function Offer() {
   useEffect(() => {
     markTourOffered();
     startRef.current?.focus();
+    // About Me opens at the same moment and moves focus to itself a frame later; take it back if so, so keyboard
+    // users land on the offer.
+    const timer = window.setTimeout(() => {
+      const start = startRef.current;
+      if (start && !start.closest('.tour-offer')?.contains(document.activeElement)) start.focus();
+    }, 150);
+    return () => window.clearTimeout(timer);
   }, []);
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.key === 'Escape') {
@@ -274,7 +282,14 @@ function Steps({ onOpenApp, isMobile }: TourProps) {
               Back
             </button>
           )}
-          <button type="button" className="btn btn-primary" ref={nextRef} onClick={last ? endTour : () => go(1)}>
+          <button type="button" className="btn btn-primary" ref={nextRef} onClick={
+              last
+                ? () => {
+                    endTour();
+                    unlock('guided');
+                  }
+                : () => go(1)
+            }>
             {last ? 'Done' : 'Next'}
           </button>
         </div>

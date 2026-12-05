@@ -121,6 +121,9 @@ export function MobileLauncher({ onRestart, onSearch, onShutDown }: { onRestart:
           <button type="button" className="btn" onClick={() => setStack(['system'])}>
             About makOS
           </button>
+          <button type="button" className="btn" onClick={() => setStack(['achievements'])}>
+            Achievements
+          </button>
         </div>
         <div className="mobile-system">
           <button type="button" className="btn mobile-restart" onClick={onRestart}>

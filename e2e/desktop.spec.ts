@@ -16,6 +16,10 @@ test.beforeEach(async ({ page }) => {
   // The tour's own tests remove this.
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('e2e:fresh-visitor')) localStorage.setItem('makos:tour-offered', '1');
+    // Achievement pop-ups off unless a test turns them on, so they don't cover what's being checked.
+    if (!sessionStorage.getItem('e2e:popups') && !localStorage.getItem('makos:achievements')) {
+      localStorage.setItem('makos:achievements', JSON.stringify({ popups: false }));
+    }
   });
   await page.goto('/');
   await page.keyboard.press('Space'); // skip the boot screen
@@ -400,6 +404,53 @@ test.describe('tour, clock and shut down', () => {
     await page.getByRole('button', { name: 'Start makOS' }).click();
     await page.keyboard.press('Space'); // skip the boot screen
     await expect(page.locator(isMobile ? '.mobile-home' : '.start-button')).toBeVisible();
+  });
+});
+
+test.describe('desktop right-click menu and sticky notes', () => {
+  test.skip(({ isMobile }) => isMobile, 'desktop-only');
+
+  test('right-click opens the desktop menu, which makes a sticky note, with no accessibility violations', async ({ page }) => {
+    await page.getByRole('button', { name: 'Close About Me' }).click();
+    await page.mouse.click(700, 400, { button: 'right' });
+    const menu = page.getByRole('menu', { name: 'Desktop menu' });
+    await expect(menu).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Theme' }).click();
+    await settled(menu);
+    expect((await new AxeBuilder({ page }).include('.cm-wrap').analyze()).violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
+
+    await page.mouse.click(600, 300, { button: 'right' });
+    await page.getByRole('menuitem', { name: 'New' }).click();
+    await page.getByRole('menuitem', { name: 'Sticky note' }).click();
+    const note = page.getByRole('region', { name: 'Sticky note 1' });
+    await expect(note.getByRole('textbox')).toBeFocused();
+    await page.keyboard.type('Hello from a test');
+    expect((await new AxeBuilder({ page }).include('.sn').analyze()).violations).toEqual([]);
+    await page.reload();
+    await expect(page.getByRole('region', { name: 'Sticky note 1' }).getByRole('textbox')).toHaveValue('Hello from a test');
+  });
+});
+
+test.describe('achievements', () => {
+  test('unlocking one shows a pop-up that opens the Achievements window', async ({ page, isMobile }) => {
+    await page.evaluate(() => {
+      sessionStorage.setItem('e2e:popups', '1');
+      localStorage.setItem('makos:achievements', JSON.stringify({ popups: true }));
+    });
+    await page.reload();
+    await page.keyboard.press('Space'); // skip the boot screen
+    if (isMobile) await page.getByRole('button', { name: 'Contact', exact: true }).click();
+    else await page.getByRole('list', { name: 'Desktop' }).getByRole('button', { name: 'Contact' }).dblclick();
+    const popup = page.locator('.ach-toast');
+    await expect(popup).toContainText('Hello, World');
+    await popup.hover(); // holds it open (it closes itself after a few seconds otherwise)
+    await settled(popup);
+    expect((await new AxeBuilder({ page }).include('.ach-toast').analyze()).violations).toEqual([]);
+    await popup.getByRole('button', { name: /Achievement unlocked/ }).click();
+    await expect(page.getByText('1 of 26 unlocked')).toBeVisible();
   });
 });
 

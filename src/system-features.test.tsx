@@ -30,7 +30,7 @@ describe('guided tour', () => {
     const user = userEvent.setup();
     render(<App />);
     const offer = await screen.findByRole('dialog', { name: 'Welcome to makOS' });
-    expect(within(offer).getByRole('button', { name: 'Take the tour' })).toHaveFocus();
+    await waitFor(() => expect(within(offer).getByRole('button', { name: 'Take the tour' })).toHaveFocus());
     await user.click(within(offer).getByRole('button', { name: 'Explore on my own' }));
     expect(screen.queryByRole('dialog', { name: 'Welcome to makOS' })).not.toBeInTheDocument();
     expect(localStorage.getItem('makos:tour-offered')).toBe('1');

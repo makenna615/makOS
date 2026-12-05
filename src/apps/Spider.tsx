@@ -23,6 +23,7 @@ import {
   type SpiderSuits,
 } from '../games/spider';
 import { startFireworks } from '../games/fireworks';
+import { noteCardResult, unlock } from '../achievements/achievements';
 import { readStats, recordGame, resetStats } from '../games/stats';
 import { StatsDialog, bestRow, standardTiles, statsHost } from './GameStats';
 import { CardBack, CardFace, DeckDialog, GameMenuList, GameMessage, MenuItem, MenuRadio, MenuSeparator, moveFocus, usesSmallCards } from './cards';
@@ -306,7 +307,10 @@ export function Spider() {
   const newGame = useCallback(
     // A new deal keeps the current game's difficulty (the one checked in the Game menu).
     (suits: SpiderSuits = game.suits) => {
-      if (inProgress) recordGame(`spider:${game.suits}`, { won: false });
+      if (inProgress) {
+        recordGame(`spider:${game.suits}`, { won: false });
+        noteCardResult(false);
+      }
       const next = dealSpider(suits);
       const from = (stockRef.current ?? bottomRef.current)?.getBoundingClientRect();
       if (from) dealFrom.current = { ids: openingOrder(next), from, stagger: 7 };
@@ -341,6 +345,9 @@ export function Spider() {
     setAnnounce(`${message}${done}`);
     if (isSpiderWon(next)) {
       recordGame(`spider:${next.suits}`, { won: true, score: next.score, moves: next.moves });
+      unlock('arachnophile');
+      if (next.suits === 4) unlock('eight-legs');
+      noteCardResult(true);
       setPhase(animate ? 'celebrate' : 'ask');
       setAnnounce(`You won, with a score of ${next.score.toLocaleString()} in ${next.moves} moves!`);
     }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { unlock } from '../achievements/achievements';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { cluesFor, puzzleNumber, score, wordFor, type Mark } from '../games/stackdleWords';
 import { StatsDialog, statsHost } from './GameStats';
@@ -142,6 +143,10 @@ export function Stackdle({ onOpenApp }: AppProps) {
       const prev = readStats();
       if (prev.lastPuzzle !== puzzle) {
         const streak = solved ? (prev.lastPuzzle === puzzle - 1 ? prev.streak + 1 : 1) : 0;
+        if (solved) {
+          unlock('word-nerd');
+          if (next.length <= 2) unlock('genius');
+        }
         const dist = [...prev.dist];
         if (solved) dist[next.length - 1] = (dist[next.length - 1] ?? 0) + 1;
         const updated: Stats = {

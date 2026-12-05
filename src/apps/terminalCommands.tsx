@@ -40,6 +40,7 @@ const OPENABLE: Record<string, AppId> = {
   makos: 'system',
   version: 'system',
   tunes: 'maktunes',
+  trophies: 'achievements',
 };
 
 const FILES: Record<string, string> = {

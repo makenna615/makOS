@@ -1,7 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
-import { THEMES, useThemeStore, type ThemeId } from '../theme/theme';
+import { THEME_REQUEST_EVENT } from '../events';
+import { THEMES, isThemeId, useThemeStore, type ThemeId } from '../theme/theme';
 import { afterTour } from '../tour/tourState';
 
 /** When the new theme is swapped in, mid-way through the transition overlay. */
@@ -111,6 +112,16 @@ export function ThemeSwitch() {
       window.setTimeout(() => setPending(null), TRANSITION_MS),
     );
   };
+
+  // Other parts of makOS (the desktop's right-click menu) ask for a theme with an event, so it gets the same transition.
+  const onRequest = useEffectEvent((id: unknown) => {
+    if (isThemeId(id)) choose(id);
+  });
+  useEffect(() => {
+    const handler = (event: Event) => onRequest((event as CustomEvent<unknown>).detail);
+    window.addEventListener(THEME_REQUEST_EVENT, handler);
+    return () => window.removeEventListener(THEME_REQUEST_EVENT, handler);
+  }, []);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     let next: number;

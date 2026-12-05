@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { unlock } from '../achievements/achievements';
 import { REDUCED_MOTION_QUERY, useMediaQuery } from '../hooks/useMediaQuery';
 import { getNowPlaying, subscribeNowPlaying, type NowPlaying } from '../music/nowPlaying';
 import { useThemeStore } from '../theme/theme';
@@ -20,6 +21,9 @@ export function Screensaver() {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY);
   const theme = useThemeStore((s) => s.theme);
   const [active, setActive] = useState(false);
+  useEffect(() => {
+    if (active) unlock('still-there');
+  }, [active]);
   const nowPlaying = useSyncExternalStore(subscribeNowPlaying, getNowPlaying, () => null);
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, MouseEvent } from 'react';
+import { unlock } from '../achievements/achievements';
 import { LINKS } from '../data/apps';
 
 export type BlueScreenCause = 'restart' | 'keys' | 'terminal';
@@ -26,6 +27,8 @@ export interface BlueScreenProps {
 export function BlueScreen({ cause, onClose, onRestart }: BlueScreenProps) {
   const restartRef = useRef<HTMLButtonElement>(null);
   const resumeRef = useRef<HTMLAnchorElement>(null);
+
+  useEffect(() => unlock('blue-screen'), []);
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;

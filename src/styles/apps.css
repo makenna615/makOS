@@ -575,3 +575,8 @@
     display: none !important;
   }
 }
+
+/* Invisible marker at the end of the resume (the Background Check achievement). */
+.resume-end {
+  height: 1px;
+}

@@ -26,6 +26,7 @@ const ON_DEMAND = {
   spider: onDemand<AppProps>(() => import('./Spider').then((m) => ({ default: m.Spider }))),
   maktunes: onDemand<AppProps>(() => import('./MakTunes').then((m) => ({ default: m.MakTunes }))),
   system: onDemand<AppProps>(() => import('./AboutMakOS').then((m) => ({ default: m.AboutMakOS }))),
+  achievements: onDemand<AppProps>(() => import('./Achievements').then((m) => ({ default: m.Achievements }))),
   'fourth-down': onDemand<AppProps>(() =>
     loadProjectWindow().then((m) => ({ default: () => <m.ProjectWindow projectId="fourth-down" /> })),
   ),
@@ -47,6 +48,7 @@ export const APP_COMPONENTS: Record<AppId, ComponentType<AppProps>> = {
   spider: ON_DEMAND.spider.Component,
   maktunes: ON_DEMAND.maktunes.Component,
   system: ON_DEMAND.system.Component,
+  achievements: ON_DEMAND.achievements.Component,
   'fourth-down': ON_DEMAND['fourth-down'].Component,
   perfumes: ON_DEMAND.perfumes.Component,
 };

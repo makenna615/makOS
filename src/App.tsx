@@ -1,9 +1,11 @@
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { getAchievements, getToastQueue, noteTheme, subscribeAchievements, unlock } from './achievements/achievements';
 import { APP_COMPONENTS, preloadApps } from './apps/registry';
 import type { BlueScreenCause, BlueScreenProps } from './components/BlueScreen';
 import type { ShutDownDialogProps } from './components/ShutDown';
 import { BootScreen } from './components/BootScreen';
 import { Desktop } from './components/Desktop';
+import { getNotes, subscribeNotes } from './components/stickyNotesStore';
 import { SearchPalette } from './components/SearchPalette';
 import { LoadBoundary } from './components/LoadBoundary';
 import { MobileLauncher, OPEN_APP_EVENT } from './components/MobileLauncher';
@@ -31,6 +33,15 @@ const shutDownDialog = onDemand<ShutDownDialogProps>(() => import('./components/
 const ShutDownDialog = shutDownDialog.Component;
 const shutDownScreen = onDemand<{ onStart: () => void }>(() => import('./components/ShutDown').then((m) => ({ default: m.ShutDownScreen })));
 const ShutDownScreen = shutDownScreen.Component;
+// Only downloaded once there's something to show: an achievement pop-up waiting, or sticky notes on the desktop.
+const achievementToast = onDemand<{ paused: boolean; onOpen: () => void }>(() =>
+  import('./achievements/AchievementToast').then((m) => ({ default: m.AchievementToast })),
+);
+const AchievementToast = achievementToast.Component;
+const stickyNotes = onDemand<object>(() => import('./components/StickyNotes').then((m) => ({ default: m.StickyNotes })));
+const StickyNotes = stickyNotes.Component;
+const hasToast = () => getAchievements().popups && getToastQueue().length > 0;
+const hasNotes = () => getNotes().length > 0;
 
 /** Once the desktop is up and the browser is idle, fetch the on-demand parts so they open instantly later. */
 function preloadWhenIdle() {
@@ -67,6 +78,7 @@ export function App() {
   const theme = useThemeStore((s) => s.theme);
 
   useEffect(() => applyThemeToDocument(theme), [theme]);
+  useEffect(() => noteTheme(theme), [theme]); // the Theme Park achievement
 
   const finishBoot = useCallback(() => {
     try {
@@ -81,6 +93,7 @@ export function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [shutDown, setShutDown] = useState<null | 'confirm' | 'off'>(null);
   const tourPhase = useSyncExternalStore(subscribeTour, getTourPhase, getTourPhase);
+  const toastWaiting = useSyncExternalStore(subscribeAchievements, hasToast, hasToast);
   const restarts = useRef<number[]>([]);
 
   const restart = useCallback(() => {
@@ -155,6 +168,7 @@ export function App() {
   const startUp = useCallback(() => {
     setShutDown(null);
     setBooting(true);
+    unlock('turn-it-off');
   }, []);
   const openForTour = useCallback(
     (id: AppId) => {
@@ -198,6 +212,14 @@ export function App() {
           )}
         </Suspense>
       </LoadBoundary>
+      {/* Its own boundary: while its code downloads, nothing else (like the tour) may be hidden. */}
+      {toastWaiting && (
+        <LoadBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <AchievementToast paused={tourPhase !== 'idle' || !!blueScreen || shutDown !== null || searchOpen} onOpen={() => openFromSearch('achievements')} />
+          </Suspense>
+        </LoadBoundary>
+      )}
     </>
   );
 }
@@ -207,6 +229,7 @@ function DesktopShell({ onRestart, onSearch, onShutDown }: { onRestart: () => vo
   const windows = useWindowStore((s) => s.windows);
   const setViewport = useWindowStore((s) => s.setViewport);
   const snapPreview = useWindowStore((s) => s.snapPreview);
+  const notesShown = useSyncExternalStore(subscribeNotes, hasNotes, hasNotes);
 
   // Recruiters land on "About Me" straight away.
   useEffect(() => {
@@ -233,7 +256,14 @@ function DesktopShell({ onRestart, onSearch, onShutDown }: { onRestart: () => vo
         <Wallpaper />
         <h1 className="visually-hidden">makOS: Makenna Peters, full-stack software engineer</h1>
         <ThemeSwitch />
-        <Desktop />
+        <Desktop onSearch={onSearch} />
+        {notesShown && (
+          <LoadBoundary fallback={null}>
+            <Suspense fallback={null}>
+              <StickyNotes />
+            </Suspense>
+          </LoadBoundary>
+        )}
         {/* Where a window dragged to a screen edge will land. Same layer as the top window, painted just under it. */}
         {snapPreview && (
           <div className={`snap-preview is-${snapPreview}`} style={{ zIndex: 9 + order.length }} aria-hidden="true" />

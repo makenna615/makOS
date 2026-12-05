@@ -1,7 +1,24 @@
+import { useEffect, useRef } from 'react';
+import { unlock } from '../achievements/achievements';
 import { LINKS } from '../data/apps';
 import { RESUME } from '../data/resume';
 
 export function Resume() {
+  // Achievement: Background Check, once the end of the resume has been on screen.
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const end = endRef.current;
+    if (!end || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) {
+        unlock('background-check');
+        observer.disconnect();
+      }
+    });
+    observer.observe(end);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="app resume">
       <div className="toolbar" role="toolbar" aria-label="Resume actions">
@@ -108,6 +125,7 @@ export function Resume() {
           </dl>
         </section>
       </article>
+      <div ref={endRef} className="resume-end" aria-hidden="true" />
     </div>
   );
 }

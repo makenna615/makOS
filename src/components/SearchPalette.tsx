@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { unlock } from '../achievements/achievements';
 import { LINKS } from '../data/apps';
 import { useThemeStore } from '../theme/theme';
 import { Icon } from './Icons';
@@ -39,6 +40,7 @@ export function SearchPalette({ onClose, onOpenApp, onRestart }: SearchPalettePr
     const { action } = item;
     switch (action.kind) {
       case 'app':
+        unlock('power-user');
         onClose();
         // After the palette has closed and given focus back, so the new window takes focus.
         requestAnimationFrame(() => onOpenApp(action.id));

@@ -255,6 +255,7 @@ export function StartMenu({ onClose, onRestart, onShutDown }: StartMenuProps) {
               },
             })}
             {link('system', 'logo', 'About makOS', { onClick: () => launch('system') })}
+            {link('achievements', 'trophy', 'Achievements', { onClick: () => launch('achievements') })}
           </ul>
         </div>
         <div role="none" className="start-menu-footer" onPointerEnter={onRowHover(null)}>

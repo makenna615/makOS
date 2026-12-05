@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent } from 'react';
 import { LEVELS, flagsPlaced, newBoard, reveal, toggleFlag, type Cell, type Level } from '../games/bugSweeper';
+import { unlock } from '../achievements/achievements';
 import { dateText, readStats, recordGame, resetStats, writeStats } from '../games/stats';
 import { StatsDialog, standardTiles, statsHost, timeText } from './GameStats';
 
@@ -69,7 +70,11 @@ export function BugSweeper() {
   // Statistics: a game counts from the first opened line. Hitting a bug is a loss, and so is starting over or
   // closing the window mid-game (like Windows).
   const recordWin = () => {
-    const s = recordGame(`bug-sweeper:${level}`, { won: true, seconds: Math.max(1, seconds) });
+    const time = Math.max(1, seconds);
+    const s = recordGame(`bug-sweeper:${level}`, { won: true, seconds: time });
+    unlock('zero-bugs');
+    if (level === 'senior') unlock('senior-engineer');
+    if (level === 'junior' && time < 30) unlock('speedrun');
     setBest((b) => ({ ...b, [level]: s.bestTimes[0]?.value }));
   };
   const unfinished = useRef<Level | null>(null);

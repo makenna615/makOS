@@ -25,6 +25,7 @@ import {
 } from '../games/solitaire';
 import { CARD_BACKS, DEFAULT_BACK, cardBackImage, isCardBackId, type CardBackId } from '../games/solitaireBacks';
 import { startCelebration } from '../games/solitaireCelebration';
+import { noteCardResult, unlock } from '../achievements/achievements';
 import { readStats, recordGame, resetStats } from '../games/stats';
 import { StatsDialog, bestRow, standardTiles, statsHost, timeText } from './GameStats';
 
@@ -123,7 +124,10 @@ export function Solitaire() {
   // Like Windows, a game counts once you've made a move; leaving it unfinished (a new deal) counts as a loss.
   const inProgress = started && phase === 'play';
   const newGame = useCallback((next: Prefs = prefs) => {
-    if (inProgress) recordGame(`solitaire:${game.draw}`, { won: false });
+    if (inProgress) {
+      recordGame(`solitaire:${game.draw}`, { won: false });
+      noteCardResult(false);
+    }
     setGame(deal(next.draw, next.scoring));
     setHistory([]);
     setSelected(null);
@@ -142,16 +146,25 @@ export function Solitaire() {
   useEffect(() => {
     const pending = unfinished;
     return () => {
-      if (pending.current) recordGame(`solitaire:${pending.current}`, { won: false });
+      if (pending.current) {
+        recordGame(`solitaire:${pending.current}`, { won: false });
+        noteCardResult(false);
+      }
     };
   }, []);
 
   const win = useCallback(
-    (state: GameState, extra: number) => {
+    (state: GameState, extra: number, trick = false) => {
       if (phase === 'play') {
         // High scores come from Standard scoring; times from timed games.
         const score = state.scoring === 'standard' ? (displayScore(state, seconds, prefs.timed, bonus + extra) ?? undefined) : undefined;
         recordGame(`solitaire:${state.draw}`, { won: true, score, seconds: prefs.timed ? Math.max(1, seconds) : undefined });
+        if (trick) unlock('old-trick');
+        else {
+          unlock('card-shark');
+          if (state.draw === 3) unlock('high-roller');
+          noteCardResult(true);
+        }
       }
       setBonus((b) => b + extra);
       setPhase(reducedMotion ? 'ask' : 'celebrate');
@@ -339,7 +352,7 @@ export function Solitaire() {
     if (event.altKey && event.shiftKey && event.code === 'Digit2') {
       event.preventDefault();
       if (prefs.timed && game.scoring === 'standard' && seconds > 30 && phase !== 'celebrate') {
-        win(game, winBonus(game, seconds, true));
+        win(game, winBonus(game, seconds, true), true);
       }
     } else if (event.key === 'F2') {
       event.preventDefault();

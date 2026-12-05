@@ -260,6 +260,19 @@ const PATHS: Record<Exclude<IconProps['name'], 'logo'>, ReactNode> = {
       </g>
     </>
   ),
+  trophy: (
+    <>
+      {/* A gold cup with a white star, on a blue base. Locked achievements show it in gray (a CSS filter). */}
+      <path d="M13.5 9.5H7.5c0 6 3 9.5 7.5 10.2M34.5 9.5h6c0 6-3 9.5-7.5 10.2" fill="none" stroke="#9a6f12" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M12.5 6h23v8.5c0 7-5 12.5-11.5 12.5S12.5 21.5 12.5 14.5z" fill="#f6c018" stroke="#9a6f12" strokeWidth="1.6" />
+      <path d="M28 6.8h6.7v7.7c0 5.9-3.8 10.8-9 12 3-2.8 4.6-7.2 4.6-12z" fill="#d99a0b" opacity=".7" />
+      <path d="M16 9v5c0 3 1.2 5.6 3.2 7.2" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="2" strokeLinecap="round" />
+      <path d="M24 9.6l1.9 4.1 4.5.5-3.4 3 1 4.4L24 19.3l-4 2.3 1-4.4-3.4-3 4.5-.5z" fill="#fff" stroke="#9a6f12" strokeOpacity=".5" strokeWidth=".8" />
+      <path d="M21.5 27h5l1 6.5h-7z" fill="#d99a0b" stroke="#9a6f12" strokeWidth="1.2" />
+      <rect x="14" y="33.5" width="20" height="4" rx="1.2" fill="#f6c018" stroke="#9a6f12" strokeWidth="1.2" />
+      <rect x="11.5" y="37.5" width="25" height="5.5" rx="1.5" fill="#2a6fd6" stroke="#173f87" strokeWidth="1.2" />
+    </>
+  ),
   restart: (
     <>
       <circle cx="24" cy="24" r="20" fill="#2fa84f" />

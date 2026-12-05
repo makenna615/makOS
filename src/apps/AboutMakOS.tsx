@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { unlock } from '../achievements/achievements';
 import { Icon } from '../components/Icons';
 import { Tabs } from '../components/Tabs';
 import { LINKS } from '../data/apps';
@@ -104,6 +106,7 @@ function Lighthouse() {
  * XP's System Properties in Retro, "About This Mac" in Modern, and a diagnostics readout in Future.
  */
 export function AboutMakOS() {
+  useEffect(() => unlock('under-the-hood'), []);
   return (
     <div className="app about-makos">
       <Tabs

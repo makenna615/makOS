@@ -28,7 +28,8 @@ Source: https://github.com/makenna615/makOS
   Statistics box (games played, win %, streaks and bests).
 - makTunes: a retro media player with eight original songs synthesized live in the browser (Web Audio API, no audio
   files) and seven classic-style visualizations.
-- Search with Ctrl+K, movable desktop icons, keyboard access throughout, and a phone layout.
+- Search with Ctrl+K, movable desktop icons, a desktop right-click menu, sticky notes, 26 achievements, keyboard
+  access throughout, and a phone layout.
 - A guided tour for first-time visitors (About Me, the featured Memories into Perfumes project, skills, contact),
   an About makOS window with build details and Lighthouse scores, a tray clock flyout noting that Makenna is open
   to full-time software engineer roles and available for interviews (Central Time), and a Shut Down screen.

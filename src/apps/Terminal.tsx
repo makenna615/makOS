@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
+import { unlock } from '../achievements/achievements';
 import { closeApp } from '../store/actions';
 import { useThemeStore } from '../theme/theme';
 import type { AppProps } from './registry';
@@ -49,6 +50,7 @@ export function Terminal({ onOpenApp }: AppProps) {
 
   const run = (line: string) => {
     const trimmed = line.trim();
+    if (trimmed) unlock('sudo-whoami');
     let cleared = false;
     const ctx: TerminalContext = {
       openApp: onOpenApp,
